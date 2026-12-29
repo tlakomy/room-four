@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const K = TV.kit, { esc } = Scene, { rnd, shuffle, other, wait, hud, put, say, quip, sync, setBg, film, filmOff, veil, go, nm, tx } = K, t = K.T, G = () => K.G, ok2 = a => a[0] && a[1];
-const ORDER = ['v_canal', 'v_glass', 'v_books', 'v_gallery', 'v_scales', 'v_end'];
+const ORDER = ['v_canal', 'v_glass', 'v_books', 'v_gallery', 'v_scales', 'v_end', 'v_row'];
 
 /* ====================================================================== words ====================================================================== */
 Object.assign(TEXT.en, {
@@ -16,6 +16,7 @@ Object.assign(TEXT.en, {
  v_a_how: 'Drag to look around. Tap to put your finger somewhere.', v_a_n: 'Found {0} of 6', v_a_tv: 'Two paintings, six differences', v_a_far: 'Your fingers are in different places.', v_a_same: 'Same place. But there is no difference here.', v_a_hit: 'There! {0}.', v_a_one: '{0} has a finger on something.',
  v_s_you: 'Your weights. Choose two.', v_s_note: 'What you know about the weights of {0}', v_s_go: 'Let go of the scales', v_s_tv: 'The saint weighs forty. Two weights each.', v_s_hi: 'Too light. The saint sinks.', v_s_lo: 'Too heavy. The saint goes up.', v_s_need: 'Two weights each first.',
  v_e_lock: 'Four seals, in the order in which they stand in the letter', v_e_letter: 'The letter', v_e_seals: 'The lock', v_e_tv: 'The lock has twelve seals. Press the right four, from the top of the letter down.', v_e_hold: 'Hold {0} hand', v_e_her: 'her', v_e_his: 'his', v_e_holdtv: 'Take their hands. Both of you, at the same time.', v_e_on: 'Hold on…',
+ v_r_up: 'The upper oar', v_r_dn: 'The lower oar', v_r_up2: 'Your strokes turn the bow down.', v_r_dn2: 'Your strokes turn the bow up.', v_r_how: 'Drag down to pull. Together you go straight.', v_r_tv: 'Row together to go straight, alone to turn', v_r_far: 'Way out',
  v_out_h: 'Together again', v_out_s: 'Two hundred years, one wall, and you two.', v_out_time: 'Time in Venice', v_out_h2: 'Hints', v_out_v: 'What she says about you', v_rank: ['The best thieves I have ever hung about with.', 'You look at things. Properly. Keep doing that.', 'Slow. But so was he, and look how that turned out.'], v_save: 'Save the picture', v_go: 'Go on',
 });
 Object.assign(TEXT.pl, {
@@ -29,6 +30,7 @@ Object.assign(TEXT.pl, {
  v_a_how: 'Przesuwaj, żeby się rozejrzeć. Dotknij, żeby położyć palec.', v_a_n: 'Znalezione: {0} z 6', v_a_tv: 'Dwa obrazy, sześć różnic', v_a_far: 'Wasze palce są w różnych miejscach.', v_a_same: 'To samo miejsce. Ale tu nie ma różnicy.', v_a_hit: 'Jest! {0}.', v_a_one: '{0} trzyma na czymś palec.',
  v_s_you: 'Twoje odważniki. Wybierz dwa.', v_s_note: 'Co wiesz o odważnikach, które ma {0}', v_s_go: 'Puśćcie wagę', v_s_tv: 'Święty waży czterdzieści. Po dwa odważniki.', v_s_hi: 'Za lekko. Święty opada.', v_s_lo: 'Za ciężko. Święty idzie w górę.', v_s_need: 'Najpierw po dwa odważniki.',
  v_e_lock: 'Cztery pieczęcie, w takiej kolejności, w jakiej stoją w liście', v_e_letter: 'List', v_e_seals: 'Zamek', v_e_tv: 'Na zamku jest dwanaście pieczęci. Naciśnijcie właściwe cztery, od góry listu do dołu.', v_e_hold: 'Trzymaj {0} dłoń', v_e_her: 'jej', v_e_his: 'jego', v_e_holdtv: 'Weźcie ich za ręce. Oboje, w tej samej chwili.', v_e_on: 'Nie puszczajcie…',
+ v_r_up: 'Górne wiosło', v_r_dn: 'Dolne wiosło', v_r_up2: 'Twoje ruchy skręcają dziób w dół.', v_r_dn2: 'Twoje ruchy skręcają dziób w górę.', v_r_how: 'Ciągnij palcem w dół. Razem płyniecie prosto.', v_r_tv: 'Razem płyniecie prosto, osobno skręcacie', v_r_far: 'Do wyjścia',
  v_out_h: 'Znowu razem', v_out_s: 'Dwieście lat, jedna ściana i wy dwoje.', v_out_time: 'Czas w Wenecji', v_out_h2: 'Podpowiedzi', v_out_v: 'Co ona o was mówi', v_rank: ['Najlepsi złodzieje, z jakimi kiedykolwiek wisiałam.', 'Patrzycie na rzeczy. Porządnie. Nie przestawajcie.', 'Powoli. Ale on też był powolny i proszę, jak się to skończyło.'], v_save: 'Zapisz obraz', v_go: 'Dalej',
 });
 const D = DATA.venice = {
@@ -61,6 +63,7 @@ Object.assign(DATA.hints, {
  v_books: H(['First, share the titles. Each of you knows only some of them. Then read all eight clues aloud.', 'Start with the “Sermons”. They are not at an end, there are two books between them and the “Gardens”, and one between them and the “Money”.', 'The “Gardens” are at one end and the “Poisons” at the other. The “Love Letters” must be left of the “Gardens”, so which end is it?'], ['Najpierw podzielcie się tytułami. Każde z was zna tylko część. Potem przeczytajcie na głos wszystkie osiem wskazówek.', 'Zacznijcie od „Kazań”. Nie stoją na końcu, od „Ogrodów” dzielą je dwie książki, a od „Pieniędzy” jedna.', '„Ogrody” są na jednym końcu, a „Trucizny” na drugim. „Listy” muszą być na lewo od „Ogrodów”, więc który to koniec?']),
  v_gallery: H(['Split the painting into six fields, two rows of three, and go through them one by one. Count things: balls, hats, feathers.', 'The people in the background are the same. Look at the animals, and at everything that is gold.', 'A cat, a dog and a monkey. A lion on a flag. A juggler, and a musician.'], ['Podzielcie obraz na sześć pól, dwa rzędy po trzy, i przejdźcie je po kolei. Liczcie: kule, czapki, pióra.', 'Ludzie w tle są tacy sami. Patrzcie na zwierzęta i na wszystko, co złote.', 'Kot, pies i małpka. Lew na fladze. Żongler i muzyk.']),
  v_scales: H(['Read each other your notes and write the weights down. In each set, one note gives you a real number.', 'If the shell and the key weigh nine together, and the shell is one heavier, then the key weighs four. The candle weighs three.', 'The heaviest and the lightest are not in it. You need twenty-four from one of you and sixteen from the other.'], ['Przeczytajcie sobie notatki i zapiszcie wagi. W każdym zestawie jedna notatka daje prawdziwą liczbę.', 'Skoro muszla i klucz ważą razem dziewięć, a muszla jest o jeden cięższa, to klucz waży cztery. Świeca waży trzy.', 'Potrzebujecie dwudziestu czterech od jednej osoby i szesnastu od drugiej.']),
+ v_row: H(['Find a rhythm: “pull… and pull…”. Strokes at the same moment are the fastest.', 'To turn, one of you skips a stroke. Look ahead on the TV, not at your phone.', 'Hitting a post costs more time than steering around it.'], ['Złapcie rytm: „i raz… i raz…”. Ruchy w tej samej chwili są najszybsze.', 'Żeby skręcić, jedno z was opuszcza ruch. Patrzcie na telewizor, nie na telefon.', 'Uderzenie w pal kosztuje więcej czasu niż jego ominięcie.']),
  v_seals: H(['Each of you has half of every seal. Some things cannot be put into words.', 'She keeps asking who made that rule. She did. And she would like you to break it.', 'Put your two phones side by side, edge to edge, and read the letter across both.'], ['Każde z was ma połowę każdej pieczęci. Niektórych rzeczy nie da się opisać słowami.', 'Ciągle pyta, kto wymyślił tę zasadę. Ona sama. I chciałaby, żebyście ją złamali.', 'Połóżcie telefony obok siebie, krawędź przy krawędzi, i przeczytajcie list przez oba ekrany.']),
  v_hands: H(['Each of you holds one hand, on your own phone.', 'Both of you at once. And do not let go.', 'Three whole seconds, together.'], ['Każde z was trzyma jedną dłoń na swoim telefonie.', 'Oboje naraz. I nie puszczajcie.', 'Całe trzy sekundy, razem.']),
 });
@@ -142,7 +145,7 @@ const RID = [
 const cap = s => s[0].toUpperCase() + s.slice(1), LOC = { czerwone: 'czerwonym', niebieskie: 'niebieskim', zielone: 'zielonym', złote: 'złotym', fioletowe: 'fioletowym' }, ONE = { fish: 'jedyna', key: 'jedyny', moon: 'jedyny', crown: 'jedyna', bird: 'jedyny', rose: 'jedyna', ship: 'jedyny', eye: 'jedyne' };
 function door() { for (;;) { const g = { e: Array.from({ length: 16 }, () => EK[rnd(8)]), c: Array.from({ length: 16 }, () => CK[rnd(5)]) }, used = [], q = []; for (let k = 0; k < 5; k++) { const c = []; for (const e of EK) for (const col of CK) { const hit = [...Array(16).keys()].filter(i => RID[k].f(g, i, e, col)); if (hit.length === 1 && !used.includes(hit[0]) && (k === 4 || g.e.filter(x => x === e).length > 1) && g.c.filter(x => x === col).length > 1) c.push([k, e, col, hit[0]]); } if (!c.length) break; const p = c[rnd(c.length)]; used.push(p[3]); q.push(p); } if (q.length === 5) return { ...g, q }; } }
 CH.v_glass = {
- async enter() { Snd.music('v_think'); Snd.amb('v_amb'); Snd.preload(['pane', 'bell']); setBg('v_door'); hud(prog()); G().st = 'intro'; if (!(await say('v_gl1'))) return; const g = G(); g.st = 'play'; g.c = { ...door(), n: 0 }; this.f = [-1, -1]; this.h = 0; this.lock = 0; this.draw(); sync(); },
+ async enter() { Snd.music('v_think'); Snd.amb('v_amb'); Snd.preload(['pane', 'bell']); setBg('v_door', true); hud(prog()); G().st = 'intro'; if (!(await say('v_gl1'))) return; const g = G(); g.st = 'play'; g.c = { ...door(), n: 0 }; this.f = [-1, -1]; this.h = 0; this.lock = 0; this.draw(); sync(); },
  rid() { const c = G().c, [k, e, col] = c.q[c.n], l = G().lang; return RID[k].s[l](t('v_em')[e], t('v_co')[col], esc(nm(0)), e); },
  draw(x) { const c = G().c; hud(prog() + `<div class="vrid"><small>${t('v_g_n', c.n + 1)}</small><p>${this.rid()}</p><em>${t('v_g_in', esc(nm(0)), esc(nm(1)))}</em></div><div class="vbolts">${[0, 1, 2, 3, 4].map(k => `<i class="${k < c.n ? 'on' : ''}"></i>`).join('')}</div>${x ? `<div class="tip">${x}</div>` : ''}`); },
  hint: () => (G().st === 'play' ? 'v_glass' : null),
@@ -152,27 +155,27 @@ CH.v_glass = {
  tick(dt) {
   const g = G(); if (g.st !== 'play' || g.busy) return; const [a, b] = this.f, two = a >= 0 && b >= 0; if (this.lock > 0) { this.lock -= dt; if (!two) this.lock = Math.min(this.lock, .2); return; }
   if (!two) { if (this.msg) { this.msg = 0; this.draw(); } this.h = 0; return; } this.h += dt; if (this.h < .8) return; if (a !== b) { if (!this.msg) { this.msg = 1; this.draw(t('v_g_two')); } return; } this.lock = 2; this.h = 0;
-  if (a === g.c.q[g.c.n][3]) { g.c.n++; Snd.fx('pane'); if (g.c.n === 5) { const n = g.c.n; g.c.n = 4; this.draw(); K.el.hud.querySelectorAll('.vbolts i')[4].className = 'on'; g.c.n = n; return win('v_glass', 'v_glwin'); } this.draw(); sync(); } else { g.x.gl = (g.x.gl || 0) + 1; Snd.fx('bell'); if (g.x.gl === 1 || g.x.gl === 5) quip('v_glbad'); }
+  if (a === g.c.q[g.c.n][3]) { g.c.n++; Snd.fx('pane'); if (g.c.n === 5) { const n = g.c.n; g.c.n = 4; this.draw(); K.el.hud.querySelectorAll('.vbolts i')[4].className = 'on'; g.c.n = n; return win('v_glass', 'v_glwin'); } this.draw(); sync(); } else { g.x.gl = (g.x.gl || 0) + 1; Snd.fx('bell'); K.react(g.x.gl, ['v_glbad', 'v_glbad2']); }
  },
  solve() { const g = G(); g.c.n++; Snd.fx('pane'); if (g.c.n >= 5) return win('v_glass', 'v_glwin'); this.draw(); sync(); },
 };
 const BK = { red: '#a8323f', gold: '#d9a53a', white: '#efe6da', violet: '#6d4a96', black: '#2b2430', blue: '#2f5c9c', green: '#2f7a5a' }, BH = { red: 82, gold: 70, white: 92, violet: 76, black: 88, blue: 66, green: 80 };
 const book = (c, cls, x) => `<i class="bk ${cls || ''}" style="--c:${BK[c]};--h:${BH[c]}%" ${x || ''}><u></u></i>`;
 CH.v_books = {
- async enter() { Snd.music('v_think'); Snd.amb('v_amb'); Snd.preload(['book', 'vault']); setBg('v_library'); G().st = 'intro'; const g = G(); g.c = { o: D.start.slice(), n: 0 }; this.draw(); if (!(await say('v_bk1'))) return; g.st = 'play'; sync(); },
+ async enter() { Snd.music('v_think'); Snd.amb('v_amb'); Snd.preload(['book', 'vault']); setBg('v_library', true); G().st = 'intro'; const g = G(); g.c = { o: D.start.slice(), n: 0 }; this.draw(); if (!(await say('v_bk1'))) return; g.st = 'play'; sync(); },
  draw(m) { hud(prog() + `<div class="vshelf">${G().c.o.map(c => book(c, G().c.last && G().c.last.includes(c) ? 'mv' : '')).join('')}</div>${m ? `<div class="tip">${m}</div>` : ''}`); },
  hint: () => (G().st === 'play' ? 'v_books' : null),
  view(i) { const g = G(); return g.st === 'play' ? { o: g.c.o, i } : g.st === 'letter' ? { i, ok: g.c.ok[i] } : {}; },
  async act(i, a) {
   const g = G(), c = g.c; if (g.busy) return;
   if (g.st === 'play' && a.k === 'swap' && c.o.includes(a.a) && c.o.includes(a.b) && a.a !== a.b) { const x = c.o.indexOf(a.a), y = c.o.indexOf(a.b); [c.o[x], c.o[y]] = [c.o[y], c.o[x]]; c.last = [a.a, a.b]; Snd.fx('book'); this.draw(); c.last = null; sync(); }
-  if (g.st === 'play' && a.k === 'pull') { if (c.o.join() === D.order.join()) return this.good(); c.n++; Snd.fx('bad'); if (c.n === 1 || c.n % 4 === 0) quip('v_bkbad'); }
+  if (g.st === 'play' && a.k === 'pull') { if (c.o.join() === D.order.join()) return this.good(); c.n++; Snd.fx('bad'); K.react(c.n, ['v_bkbad', 'v_bkbad2']); }
   if (g.st === 'letter' && a.k === 'read' && !c.ok[i]) { c.ok[i] = 1; sync(); if (ok2(c.ok)) { g.x.let = 1; hud(prog()); g.st = 'x'; if (await say('v_lt')) go('v_gallery'); } }
  },
  good() { Snd.fx('vault'); win('v_books', 'v_bkwin', () => { const g = G(); g.st = 'letter'; g.c = { ok: [0, 0] }; hud(prog() + note(t('v_e_letter'), t('v_l_tv'))); sync(); }); }, solve() { G().c.o = D.order.slice(); this.draw(); this.good(); },
 };
 CH.v_gallery = {
- async enter() { Snd.music('v_theme'); Snd.amb('v_amb'); setBg('v_gallery'); hud(prog()); G().st = 'intro'; if (!(await say('v_ga1'))) return; const g = G(); g.st = 'play'; g.c = { f: [], p: [null, null], at: [0, 0], m: '' }; this.draw(); sync(); },
+ async enter() { Snd.music('v_theme'); Snd.amb('v_amb'); setBg('v_gallery', true); hud(prog()); G().st = 'intro'; if (!(await say('v_ga1'))) return; const g = G(); g.st = 'play'; g.c = { f: [], p: [null, null], at: [0, 0], m: '' }; this.draw(); sync(); },
  draw() { const c = G().c; hud(prog() + note(t('v_a_tv'), t('v_a_n', c.f.length)) + `<div class="vdots">${D.diff.map((_, k) => `<i class="${k < c.f.length ? 'on' : ''}"></i>`).join('')}</div>${c.m ? `<div class="tip">${c.m}</div>` : ''}`); },
  hint: () => (G().st === 'play' ? 'v_gallery' : null),
  view(i) { const c = G().c; return G().st === 'play' ? { i, f: c.f, pin: c.p[i] } : {}; },
@@ -180,25 +183,25 @@ CH.v_gallery = {
   const g = G(), c = g.c; if (g.st !== 'play' || g.busy || a.k !== 'pin') return; const x = +a.x, y = +a.y; if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100)) return; c.p[i] = [x, y]; const o = c.p[other(i)];
   if (!o) { c.m = t('v_a_one', esc(nm(i))); this.draw(); return sync(); } const inb = p => D.diff.findIndex(d => p[0] >= d.b[0] - 1 && p[0] <= d.b[2] + 1 && p[1] >= d.b[1] - 1.5 && p[1] <= d.b[3] + 1.5), k = inb(c.p[i]), k2 = inb(o);
   if (k >= 0 && k === k2 && !c.f.includes(k)) { c.f.push(k); c.p = [null, null]; c.m = t('v_a_hit', tx(D.diff[k])); Snd.fx('good'); this.draw(); if (c.f.length === 6) return this.good(); return sync(); }
-  const near = Math.hypot(x - o[0], (y - o[1]) * .5625) < 6; c.m = t(near ? 'v_a_same' : 'v_a_far'); if (near) { c.p = [null, null]; Snd.fx('bad', .5); } this.draw(); sync();
+  const near = Math.hypot(x - o[0], (y - o[1]) * .5625) < 6; c.m = t(near ? 'v_a_same' : 'v_a_far'); if (near) { c.p = [null, null]; g.x.ga = (g.x.ga || 0) + 1; Snd.fx('bad', .5); if (g.x.ga === 1 || g.x.ga === 6) quip('v_gabad'); } this.draw(); sync();
  },
  async good() { const al = alive(); G().st = 'won'; sync(); await wait(1200); if (!al()) return; hud(prog() + '<div class="vboth"><img src="img/v_pa.webp" alt=""><img src="img/v_pb.webp" alt=""></div>'); win('v_gallery', 'v_gawin'); }, solve() { G().c.f = [0, 1, 2, 3, 4, 5]; this.draw(); this.good(); },
 };
 CH.v_scales = {
- async enter() { Snd.music('v_think'); Snd.amb(null); Snd.preload(['scale', 'vault']); setBg('v_vault'); G().st = 'intro'; const g = G(); g.c = { s: [[], []], tilt: -1, n: 0, m: '' }; this.draw(); if (!(await say('v_sc1'))) return; g.st = 'play'; sync(); },
+ async enter() { Snd.music('v_think'); Snd.amb(null); Snd.preload(['scale', 'vault']); setBg('v_vault', true); G().st = 'intro'; const g = G(); g.c = { s: [[], []], tilt: -1, n: 0, m: '' }; this.draw(); if (!(await say('v_sc1'))) return; g.st = 'play'; sync(); },
  draw() { const c = G().c, it = [0, 1].flatMap(i => c.s[i].map(k => tx(D.wn[i][k]))); hud(prog() + `<div class="vsc" style="--a:${c.tilt * 9}deg"><div class="arm"><div class="dish l"><b>${G().lang === 'pl' ? 'Święty' : 'Saint'}</b><span>40</span></div><div class="dish r">${it.map(x => `<em>${x}</em>`).join('')}</div></div><div class="post"></div></div><div class="tip">${c.m || t('v_s_tv')}</div>`); },
  hint: () => (G().st === 'play' ? 'v_scales' : null),
  view(i) { return G().st === 'play' ? { i, s: G().c.s[i] } : {}; },
  act(i, a) {
   const g = G(), c = g.c; if (g.st !== 'play' || g.busy) return; if (a.k === 'put' && a.v >= 0 && a.v < 5) { const s = c.s[i], k = +a.v; if (s.includes(k)) s.splice(s.indexOf(k), 1); else { if (s.length === 2) s.shift(); s.push(k); } c.m = ''; c.tilt = -1; Snd.fx('good', .3); this.draw(); sync(); }
-  if (a.k === 'weigh') { if (c.s[0].length < 2 || c.s[1].length < 2) { c.m = t('v_s_need'); this.draw(); return; } const w = [0, 1].reduce((n, j) => n + c.s[j].reduce((m, k) => m + D.w[j][k], 0), 0); Snd.fx('scale'); c.tilt = w === D.want ? 0 : w < D.want ? -1 : 1; if (w === D.want) { c.m = ''; this.draw(); return this.good(); } c.n++; c.m = t(w < D.want ? 'v_s_hi' : 'v_s_lo'); this.draw(); sync(); if (c.n === 1 || c.n % 5 === 0) quip('v_scbad'); }
+  if (a.k === 'weigh') { if (c.s[0].length < 2 || c.s[1].length < 2) { c.m = t('v_s_need'); this.draw(); return; } const w = [0, 1].reduce((n, j) => n + c.s[j].reduce((m, k) => m + D.w[j][k], 0), 0); Snd.fx('scale'); c.tilt = w === D.want ? 0 : w < D.want ? -1 : 1; if (w === D.want) { c.m = ''; this.draw(); return this.good(); } c.n++; c.m = t(w < D.want ? 'v_s_hi' : 'v_s_lo'); this.draw(); sync(); K.react(c.n, ['v_scbad', 'v_scbad2']); }
  },
  good() { win('v_scales', 'v_scwin'); }, solve() { const c = G().c; c.s = [[2, 3], [2, 3]]; c.tilt = 0; c.m = ''; this.draw(); this.good(); },
 };
 const port = (c, r) => `<div class="vport ${c}"><i class="l"></i>${r ? '<i class="r"></i>' : ''}</div>`;
 CH.v_end = {
  async enter() {
-  const g = G(), al = alive(); g.st = 'intro'; g.c = {}; g.x.her = 1; TV.face.l = 'v_her'; Snd.music(null); Snd.amb(null); Snd.preload(['join', 'vault']); setBg('v_frame'); hud(''); Snd.fx('vault'); await wait(2600); if (!al()) return; put(port('one', 0)); Snd.music('v_fog'); if (!(await say('v_en1'))) return; put(port('two', 1)); if (!(await say('v_en2', 'v_b1', 'v_en3'))) return; this.seals();
+  const g = G(), al = alive(); g.st = 'intro'; g.c = {}; g.x.her = 1; TV.face.l = 'v_her'; Snd.music(null); Snd.amb(null); Snd.preload(['join', 'vault']); setBg('v_frame', true); hud(''); Snd.fx('vault'); await wait(2600); if (!al()) return; Snd.music('v_fog'); const w = await Promise.all([film('v_wake', true), say('v_en1')]); if (!w[1] || !al()) return; await veil(true); if (!al()) return; filmOff(); put(port('two', 1)); K.el.veil.classList.remove('on'); if (!(await say('v_en2', 'v_b1', 'v_en3'))) return; this.seals();
  },
  seals() { const g = G(); g.x.lock = lockset(); g.st = 'seals'; g.c = { got: [], bad: 0, u: 0 }; this.draw(); sync(); },
  draw() { const c = G().c; hud(`<div class="vlock">${[0, 1, 2, 3].map(k => (c.got[k] != null ? sealSvg(...G().x.lock.keys[c.got[k]]) : '<i></i>')).join('')}</div><div class="tip">${t('v_e_tv')}</div>`); },
@@ -214,9 +217,34 @@ CH.v_end = {
  },
  live(i, l) { if (l.hand == null) return; this.on = this.on || [0, 0]; this.on[i] = l.hand ? 1 : 0; const p = K.el.scene.querySelectorAll('.vport i')[i]; if (p) p.classList.toggle('held', !!l.hand); },
  tick(dt) { const g = G(); if (g.st !== 'hands' || !this.on) return; g.c.h = this.on[0] && this.on[1] ? g.c.h + dt : Math.max(0, g.c.h - dt * 2); const p = K.el.scene.querySelector('.vport'); if (p) p.style.setProperty('--g', Math.max(0, 1 - g.c.h / 3)); if (g.c.h >= 3) this.join(); },
- async join() { const g = G(), al = alive(); g.st = 'x'; sync(); const p = K.el.scene.querySelector('.vport'); if (p) p.classList.add('joined'); hud(''); Snd.fx('join'); Snd.music('v_dawn', false); await wait(4200); if (!al()) return; if (!(await say('v_b3', 'v_l3', 'v_b4'))) return; await wait(700); if (al()) go('v_out'); },
+ async join() { const g = G(), al = alive(); g.st = 'x'; sync(); const p = K.el.scene.querySelector('.vport'); if (p) p.classList.add('joined'); hud(''); Snd.fx('join'); Snd.music('v_dawn', false); await wait(2600); if (!al()) return; g.busy = 1; sync(); const f = film('v_join', true); await wait(1500); if (!al()) return; if (!(await say('v_b3', 'v_l3', 'v_b4'))) return; g.busy = 1; sync(); await f; await wait(500); if (al()) go('v_row'); },
  solve() { const g = G(); if (g.st === 'seals') return this.whole(); if (g.st === 'hands') return this.join(); },
 };
+// The getaway: one oar each, seen from above. s = distance, y = across the canal (-1..1), a = angle of the bow.
+const LEN = 180, OB = () => { const o = []; for (let s = 16, k = 0; s < LEN - 6; s += 9 + Math.random() * 4, k++) { const y = [-.75, .15, .8, -.2][k % 4] + (Math.random() - .5) * .3; o.push(k % 3 === 2 ? { s, y, b: 1, r: 2.1 } : { s, y, r: 1.7 }); if (k % 2) o.push({ s: s + 2.5, y: y > 0 ? y - 1.25 : y + 1.25, r: 1.7 }); } return o.filter(q => Math.abs(q.y) < 1.05); };
+CH.v_row = {
+ async enter() { TV.face.l = 'v_her'; Snd.music('v_theme'); Snd.amb('v_amb'); Snd.preload(['oar', 'bump', 'bell']); setBg('v_top', false, true); G().st = 'intro'; this.o = OB(); this.q = { s: 0, y: 0, a: 0, v: 0, w: -26, t: [0, 0], said: 0, slow: 1 }; this.scene(); this.frame(0); Snd.fx('bell'); if (!(await say('v_rw1'))) return; const g = G(); g.st = 'play'; g.c = { u: 0 }; sync(); clearInterval(this.iv); let l = performance.now(); this.iv = setInterval(() => { const n = performance.now(), d = Math.min(.08, (n - l) / 1000); l = n; if (G().ch !== 'v_row') return clearInterval(this.iv); if (G().st === 'play' && !G().pz && !G().busy) this.frame(d); }, 33); },
+ scene() { put(`<div class="vcan"></div>${this.o.map(q => (q.b ? `<svg class="vob b" viewBox="0 0 120 40"><path d="M2 20Q30 0 70 4q34 4 48 16-14 12-48 16Q30 40 2 20z" fill="#241a22" stroke="${INK}" stroke-width="3"/><path d="M34 11h36v18H34z" fill="${RO}" stroke="${INK}" stroke-width="2"/></svg>` : `<svg class="vob" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M20 3a17 17 0 0 1 17 17H20zM20 37A17 17 0 0 1 3 20h17z" fill="#b3263a"/><circle cx="20" cy="20" r="6" fill="${GO}" stroke="${INK}" stroke-width="2"/></svg>`)).join('')}<img class="vguard" src="img/v_watch.webp" alt=""><div class="vme"><i class="o0"></i><i class="o1"></i><img src="img/v_boat.webp" alt=""></div>`); hud(`<div class="vway"><i></i><b></b></div><div class="tip">${t('v_r_tv')}</div>`); },
+ hint: () => (G().st === 'play' ? 'v_row' : null),
+ view(i) { return G().st === 'play' ? { up: i === 0 } : {}; },
+ act(i, a) {
+  const g = G(), q = this.q; if (g.st !== 'play' || g.busy || a.k !== 'pull') return; const now = performance.now(), f = Math.max(.4, Math.min(1, +a.f || 0)); if (now - q.t[i] < 260) return; const both = now - q.t[other(i)] < 330; q.t[i] = now; q.v += .95 * f + (both ? .5 : 0); if (both) q.a -= (other(i) === 0 ? 1 : -1) * .15; else q.a += (i === 0 ? 1 : -1) * .15 * f; q.a = Math.max(-.6, Math.min(.6, q.a));
+  const o = K.el.scene.querySelector('.o' + i); if (o) { o.classList.remove('go'); void o.offsetWidth; o.classList.add('go'); } Snd.fx('oar', .5);
+ },
+ frame(d) {
+  const q = this.q, U = 5, S = K.el.scene; q.v = Math.max(0, q.v - q.v * .5 * d); q.v = Math.min(6.2, q.v); q.a -= q.a * .55 * d; q.s += q.v * Math.cos(q.a) * d; q.y += q.v * Math.sin(q.a) * d * .62; q.T = (q.T || 0) + d; q.w += (Math.min(3.05, 1 + q.T * .09) + Math.max(0, q.s - q.w - 22) * .1) * q.slow * d;
+  if (Math.abs(q.y) > 1) { q.y = Math.sign(q.y); if (Math.abs(q.a) > .12) this.hit(.55); q.a = -Math.sign(q.y) * .12; }
+  for (const o of this.o) { if (o.hit > 0) { o.hit -= d; continue; } const dx = (o.s - q.s) * U, dy = (o.y - q.y) * 10; if (Math.abs(dx) > 13) continue; const k = Math.max(-9.5, Math.min(9.5, dx * Math.cos(q.a) + dy * Math.sin(q.a))), e = Math.hypot(dx - k * Math.cos(q.a), dy - k * Math.sin(q.a)); if (e < o.r + 1.5) { o.hit = 2.2; q.a += (dy > 0 ? -1 : 1) * .2; q.y -= Math.sign(dy) * .1; this.hit(.3); } }
+  const X = 40, Y = y => 28.9 + y * 10, can = S.querySelector('.vcan'); if (!can) return; can.style.backgroundPositionX = `${-(q.s * U) % 200}em`; S.querySelectorAll('.vob').forEach((e, k) => { const o = this.o[k], x = X + (o.s - q.s) * U; e.style.display = x < -14 || x > 114 ? 'none' : ''; e.style.transform = `translate(${x}em,${Y(o.y)}em) translate(-50%,-50%)`; }); S.querySelector('.vme').style.transform = `translate(${X}em,${Y(q.y)}em) translate(-50%,-50%) rotate(${q.a}rad)`; q.gy = q.gy == null ? 0 : q.gy + (q.y - q.gy) * Math.min(1, d); S.querySelector('.vguard').style.transform = `translate(${Math.max(-16, X + (q.w - q.s) * U)}em,${Y(q.gy)}em) translate(-50%,-50%)`;
+  const w = K.el.hud.querySelector('.vway'); if (w) { w.style.setProperty('--p', Math.min(1, q.s / LEN)); w.style.setProperty('--w', Math.max(0, Math.min(1, q.w / LEN))); } if (!d) return;
+  const say2 = async (...l) => { const r = TV.run; for (const x of l) { if (r !== TV.run || G().st !== 'play') return; await quip(x); } }; if (q.said === 0 && q.s > 14) { q.said = 1; say2('v_rwl1', 'v_rwb1'); } else if (q.said === 1 && q.s > 74) { q.said = 2; say2('v_rwl2'); } else if (q.said === 2 && q.s > 122) { q.said = 3; say2('v_rwb2', 'v_rwl3'); }
+  if (q.s >= LEN) return this.out(); if (q.w > q.s - 5.2) this.caught();
+ },
+ hit(k) { const q = this.q; q.v *= k; Snd.fx('bump'); const e = K.el.stage; e.classList.remove('vshake'); void e.offsetWidth; e.classList.add('vshake'); },
+ async caught() { const g = G(), q = this.q, al = alive(); g.st = 'x'; sync(); Snd.fx('bell'); if (!(await say('v_rwbad')) || !al()) return; q.s = Math.max(0, q.s - 12); q.w = q.s - 26; q.T = 8; q.v = 0; q.a = 0; q.y = 0; q.gy = 0; q.slow *= .88; this.o.forEach(o => { o.hit = Math.abs(o.s - q.s) < 4 ? 3 : 0; }); this.frame(0); g.st = 'play'; sync(); },
+ out() { win('v_row', 'v_rwwin'); }, solve() { this.out(); },
+};
+TV.ROW = CH.v_row;
 CH.v_out = {
  async enter() {
   const g = G(), al = alive(); TV.face.l = 'v_her'; K.done('v_end'); K.saveOff(); Snd.amb(null); Snd.music('v_dawn', false); if (!g.when) g.when = Date.now(); setBg('v_dawn', false, true); g.busy = 1; sync(); await film('v_dawn', true); if (!al()) return; g.busy = 0; const m = Math.round(g.ms / 60000), s = m + g.n.hints * 2 + g.n.skips * 8; g.st = 'page'; g.c = { m, h: g.n.hints, r: s < 60 ? 0 : s < 95 ? 1 : 2, when: g.when }; filmOff(); sync();
@@ -226,8 +254,9 @@ CH.v_out = {
 };
 TV.add({ id: 'venice', title: 'v_title', tag: 'v_tag', note: 'v_note', bg: 'v_cover', mark: 'Venezia ½', first: 'v_board', line: 'v_in1', order: ORDER, quips: ['v_h1', 'v_h2'], solo: 0, music: 'v_theme', amb: 'v_amb' }, CH);
 Object.assign(TV.face, { l: 'v_letter', b: 'v_him' });
-Object.assign(TV.vo, { v_board: 'v_in v_bd', v_canal: 'v_cn', v_glass: 'v_gl', v_books: 'v_bk v_lt', v_gallery: 'v_ga', v_scales: 'v_sc', v_end: 'v_en1 v_en2 v_b1 v_en3 v_enbad v_enok v_b2 v_hold', v_out: 'v_end' });
-Object.assign(Scene.NIGHTS, { v_board: ['v_canal', 'v_letter'], v_canal: ['v_canal'], v_glass: ['v_door'], v_books: ['v_library'], v_gallery: ['v_gallery', 'v_pa', 'v_pb'], v_scales: ['v_vault'], v_end: ['v_frame', 'v_portrait', 'v_her', 'v_him'], v_out: ['v_dawn', 'last_v_dawn'] });
+Object.assign(TV.vo, { v_board: 'v_in v_bd', v_canal: 'v_cn', v_glass: 'v_gl', v_books: 'v_bk v_lt', v_gallery: 'v_ga', v_scales: 'v_sc', v_end: 'v_en1 v_en2 v_b1 v_en3 v_enbad v_enok v_b2 v_hold', v_row: 'v_rw', v_out: 'v_end' });
+Object.assign(Scene.NIGHTS, { v_board: ['v_canal', 'v_letter'], v_canal: ['v_canal'], v_glass: ['v_door'], v_books: ['v_library'], v_gallery: ['v_gallery', 'v_pa', 'v_pb'], v_scales: ['v_vault'], v_end: ['v_frame', 'v_portrait', 'v_her', 'v_him'], v_row: ['v_top', 'v_top2', 'v_boat', 'v_watch'], v_out: ['v_dawn', 'last_v_dawn'] });
+K.idle('venice', ['v_id1', 'v_id2'], ['v_row']);
 DATA.veniceTest = { lagoon, door, RID, lockset, stepTo, ek, W, HH, EK, CK };
 
 /* ====================================================================== the phones ====================================================================== */
@@ -244,6 +273,7 @@ const SCR = {
  vscales: { cls: 'scroll', k: c => c.s + '', h: c => `<p class="small">${p('v_s_you')}</p><div class="vw">${D.wn[c.i].map((w, k) => `<button data-a="v-put" data-v="${k}" aria-pressed="${c.s.includes(k)}">${ptx(w)}</button>`).join('')}</div><div class="clues"><h2>${p('v_s_note', ot())}</h2>${D.wt[c.i].map(q => `<p>${ptx(q)}</p>`).join('')}</div>${btn('v-weigh', p('v_s_go'), 'main')}` },
  vseals: { cls: 'edge', k: c => (L.lk ? 'k' : '') + c.u, h: c => `<div class="vhalf h${c.i}">${seam(c)}</div><div class="vtabs">${btn('v-tab', p(L.lk ? 'v_e_letter' : 'v_e_seals'), 'main')}</div>${L.lk ? `<div class="vkeys"><p class="small">${p('v_e_lock')}</p><div>${c.keys.map((q, k) => `<button data-a="v-seal" data-v="${k}">${sealSvg(...q)}</button>`).join('')}</div><p class="vgot">${[0, 1, 2, 3].map(k => `<i class="${k < c.n ? 'on' : ''}"></i>`).join('')}</p>${btn('v-tab', p('v_e_letter'), 'quiet')}</div>` : ''}` },
  vhands: { cls: 'edge full', k: () => '', h: c => `<div class="vhand h${c.i}" data-pad="v-hand"><b>${p('v_e_hold', p(c.i ? 'v_e_his' : 'v_e_her'))}</b></div>`, on: () => live({ hand: 0 }) },
+ vrow: { k: () => '', h: c => `<h1>${p(c.up ? 'v_r_up' : 'v_r_dn')}</h1><p class="small">${p(c.up ? 'v_r_up2' : 'v_r_dn2')} ${p('v_r_how')}</p><div class="voarp" data-pad="v-oar"><svg viewBox="0 0 60 240"><path d="M26 0h8v150h-8z" fill="#b98a35" stroke="${INK}" stroke-width="3"/><path d="M16 146h28q8 40 0 88H16q-8-48 0-88z" fill="${RO}" stroke="${INK}" stroke-width="4"/></svg></div>` },
  vout: { cls: 'scroll', k: () => '', h: () => `<div class="mid"><canvas class="keep" width="1080" height="1440"></canvas>${btn('v-save', p('v_save'), 'main')}${btn('again', p('another'), 'quiet')}</div>`, on: c => picture(c) },
 };
 const Z = 2.7;
@@ -255,6 +285,7 @@ let hb = 0;
 const pads = {
  'v-pane': { down: (e, el) => touch(el, cell(e, el)), move: (e, el) => touch(el, cell(e, el)), up: (e, el) => touch(el, -1) },
  'v-hand': { down(e, el) { el.classList.add('on'); live({ hand: 1 }); buzz(30); clearInterval(hb); hb = setInterval(() => { buzz(20); live({ hand: 1 }); }, 700); }, up(e, el) { el.classList.remove('on'); clearInterval(hb); live({ hand: 0 }); } },
+ 'v-oar': { down(e, el, d) { d.y = e.clientY; d.t = performance.now(); d.ok = 1; }, move(e, el, d) { const h = el.clientHeight, y = (e.clientY - d.y) / h, s = el.querySelector('svg'); s.style.transform = `translateY(${Math.max(-.1, Math.min(.4, y)) * h}px)`; if (y < .06) { d.ok = 1; d.t = performance.now(); d.y = Math.min(d.y, e.clientY + h * .02); } if (d.ok && y > .24) { d.ok = 0; const ms = performance.now() - d.t; buzz(25); act({ k: 'pull', f: +Math.max(.45, Math.min(1, 380 / Math.max(ms, 1))).toFixed(2) }); } }, up(e, el) { el.querySelector('svg').style.transform = ''; } },
  'v-pan': { down(e, el, d) { d.x = e.clientX; d.y = e.clientY; d.x0 = L.x; d.y0 = L.y; d.far = 0; }, move(e, el, d) { const x = e.clientX - d.x, y = e.clientY - d.y; d.far = Math.max(d.far, Math.hypot(x, y)); L.x = d.x0 - x / L.W * 100; L.y = d.y0 - y / L.H * 100; pan(); }, up(e, el, d) { if (d.far > 9) return; const r = el.getBoundingClientRect(), x = L.x + (e.clientX - r.left - r.width / 2) / L.W * 100, y = L.y + (e.clientY - r.top - r.height / 2) / L.H * 100; buzz(15); act({ k: 'pin', x: +x.toFixed(1), y: +y.toFixed(1) }); } },
 };
 function click(a, x, b, c) {
@@ -263,7 +294,7 @@ function click(a, x, b, c) {
  else if (m === 'row') act({ k: 'row', v: +x, u: c.u }); else if (m === 'book') { if (L.b && L.b !== x) { act({ k: 'swap', a: L.b, b: x }); L.b = null; } else L.b = L.b === x ? null : x; Q.render(); } else if (m === 'pull') act({ k: 'pull' }); else if (m === 'read') act({ k: 'read' });
  else if (m === 'put') act({ k: 'put', v: +x }); else if (m === 'weigh') act({ k: 'weigh' }); else if (m === 'tab') { L.lk = !L.lk; Q.render(); } else if (m === 'seal') act({ k: 'seal', v: +x, u: c.u }); else if (m === 'save') Q.savePic($('.keep'), 'the-other-half.png'); return true;
 }
-Phone.add({ screens: SCR, map: { v_board: { cards: 'vcard' }, v_canal: { play: 'vcanal' }, v_glass: { play: 'vglass' }, v_books: { play: 'vbooks', letter: 'vlet' }, v_gallery: { play: 'vgal' }, v_scales: { play: 'vscales' }, v_end: { seals: 'vseals', hands: 'vhands' }, v_out: { page: 'vout' } }, click, pads });
+Phone.add({ screens: SCR, map: { v_board: { cards: 'vcard' }, v_canal: { play: 'vcanal' }, v_glass: { play: 'vglass' }, v_books: { play: 'vbooks', letter: 'vlet' }, v_gallery: { play: 'vgal' }, v_scales: { play: 'vscales' }, v_end: { seals: 'vseals', hands: 'vhands' }, v_row: { play: 'vrow' }, v_out: { page: 'vout' } }, click, pads });
 document.addEventListener('input', e => { if (e.target.name === 'vn') { names[Q.me()] = e.target.value; SCR.vcard.u(C()); } });
 async function picture(c) {
  const cv = $('.keep'), g = cv.getContext('2d'), WW = 1080, HT = 1440; g.fillStyle = PLU; g.fillRect(0, 0, WW, HT); const [im] = await Promise.all([Q.load('img/v_portrait.webp'), document.fonts ? Promise.all(['700 60px Bodo', 'italic 400 34px Bodo', '500 34px Aleg'].map(f => document.fonts.load(f, 'Aąę'))).catch(() => {}) : 0]);

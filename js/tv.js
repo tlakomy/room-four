@@ -86,6 +86,7 @@ function sync() { if (!net) return; net.push(view); clearTimeout(saveT); saveT =
 function save() { if (EDGE.includes(G.ch)) return; Store.set(SAVE, JSON.stringify({ at: Date.now(), code: net.code, G: { ...G, c: {}, busy: 0, pz: false } })); }
 const cid = i => G.p[i] && G.p[i].cid;
 function onAct(id, a) {
+  TV.last = performance.now();
   const mine = [0, 1].filter(i => cid(i) === id), k = a.k;
   if (k === 'take') { const i = +a.i; if (i === 0 || i === 1) { G.p[i] = { ...(G.p[i] || {}), cid: id }; lobby(); sync(); } return; }
   if (!mine.length) return;
@@ -177,7 +178,11 @@ const CH = TV.CH = {};
 const again = () => { G.p = G.p.map(x => ({ cid: x.cid, name: x.name, crest: x.crest })); Snd.music('theme'); pick(); };
 // What the other nights are built from.
 TV.kit = { $, T: t, tx, nm, cid, other, both, rnd, shuffle, wait, setBg, hud, put, veil, say, quip, film, filmOff, sync, go, again, el, FAST, norm: s => norm(s), get G() { return G; }, get live() { return live; }, clearLive() { live = [{}, {}]; }, saveOff() { Store.set(SAVE, ''); },
-  done(ch) { if (!G.stamps.includes(ch)) G.stamps.push(ch); } };
+  done(ch) { if (!G.stamps.includes(ch)) G.stamps.push(ch); },
+  // a remark after the 1st, 3rd, 6th and 10th mistake, never the same one twice in a row
+  react(n, lines) { const k = [1, 3, 6, 10].indexOf(n); if (k >= 0) quip(lines[k % lines.length]); },
+  // a remark when nobody has touched a phone for a while; each is said once a night
+  idle(night, lines, not) { setInterval(() => { if (!G || G.s !== night || G.st !== 'play' || G.busy || G.pz || not.includes(G.ch) || !el.sub.hidden || performance.now() - (TV.last || 0) < 80000) return; const k = G.x.idle || 0; if (k >= lines.length) return; G.x.idle = k + 1; TV.last = performance.now(); quip(lines[k]); }, 1000); } };
 TV.add = (n, chapters) => { NIGHT[n.id] = n; Object.assign(CH, chapters); };
 const spotsFor = (name, i) => DATA.spots[name][role(i)];
 
