@@ -135,3 +135,5 @@ input{-webkit-user-select:text;user-select:text}img,svg,video{display:block}[hid
 .mwr{position:fixed;z-index:8;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font:500 14px/1 var(--txt);background:rgba(14,26,48,.6);padding:3px 8px;border-radius:3px}.mwr img{display:block;height:24px;width:auto}.istv .mwr{bottom:4px;right:6px}.istv.busy .mwr{opacity:.4}
 @media (prefers-reduced-motion:reduce){.walk .bgs,.walk .scene,.turn .bgs,.turn .scene{transform:none}.card.done,.dials.no,.shout{animation:none}}
 @media (max-height:640px){.isph{font-size:15px}.lens{--D:min(88vw,44vh)}}
+/* version, lower left, TV only */
+.ver{display:none}.istv .ver{display:block;position:fixed;z-index:8;left:6px;bottom:4px;color:#fff;font:500 17px/1 var(--txt);font-variant-numeric:lining-nums;background:rgba(14,26,48,.6);padding:5px 8px;border-radius:3px;pointer-events:none}.istv.busy .ver{opacity:.4}

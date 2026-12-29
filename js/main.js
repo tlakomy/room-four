@@ -1,6 +1,7 @@
 (() => {
 'use strict';
-const V = window.VERSION = '2.1.0';
+const V = window.VERSION = '2.1.1';
+document.getElementById('ver').textContent = 'v' + V;
 const app = document.getElementById('app'), ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 window.Store = ls;
 const Q = new URLSearchParams(location.search);
