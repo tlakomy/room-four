@@ -41,25 +41,32 @@ function rings(on) { el.rings.classList.toggle('on', !!on); if (on) for (const i
 function ringAt(i) { const l = live[i], e = el.ring[role(i)]; if (l.x == null) { e.style.opacity = 0; return; } e.style.opacity = ''; e.style.transform = `translate(${l.x}em,${l.y * .5625}em) translate(-50%,-50%)`; }
 const FACE = { k: 'keeper', f: 'fox', t: 'kettle' };
 // Speaks lines one after another. False when the game has moved on meanwhile.
+const VO = { checkin: 'in_ ci_', room: 'rm_', corridor: 'co_', bath: 'ba_', kitchen: 'ki_', banquet: 'bq_', ink: 'nk_', final: 'fi_' };
+// the subtitle appears with the first sound of the line, or after a moment if the voice is slow to load
+async function speak(id, alive) {
+  const s = SCRIPT[id], txt = s[G.lang]; let shown = false;
+  const show = () => { if (shown || !alive()) return; shown = true; $('p', el.sub).textContent = txt; $('img', el.sub).src = `img/${FACE[s.who]}.webp`; el.sub.className = 'sub ' + s.who; el.sub.dataset.id = id; el.sub.hidden = false; };
+  let lw = 1500; const late = setInterval(() => { if (!G.pz && (lw -= 100) <= 0) show(); }, 100); await (FAST ? (show(), wait(40)) : Snd.say(G.lang, id, 3000 + txt.length * 62, show)); clearInterval(late);
+}
+let sayN = 0;
 async function say(...ids) {
-  const run = TV.run; G.busy = 1; sync();
-  for (const id of ids) {
-    const s = SCRIPT[id], txt = s[G.lang]; $('p', el.sub).textContent = txt; $('img', el.sub).src = `img/${FACE[s.who]}.webp`; el.sub.className = 'sub ' + s.who; el.sub.hidden = false;
-    await (FAST ? wait(40) : Snd.say(G.lang, id, 1400 + txt.length * 62)); if (run !== TV.run) return false;
-    await wait(180); if (run !== TV.run) return false;
-  }
+  const run = TV.run, n = ++sayN, ok = () => run === TV.run && n === sayN; G.busy = 1; Snd.voices(G.lang, ids); sync();
+  if (quipping) { await Promise.race([quipping, wait(7000)]); if (!ok()) return false; } quipN++;
+  let cut = false; if (ids[0] === 'in_1') skipFilm = () => { cut = true; Snd.stopVo(); };
+  for (const id of ids) { if (cut) break; await speak(id, ok); if (!ok()) return false; await wait(220); if (!ok()) return false; }
   el.sub.hidden = true; G.busy = 0; sync(); return true;
 }
 // Full-screen film; resolves at its end. Phones can skip it.
 let filmEnd = null;
 function film(name, sound) {
   return new Promise(ok => {
-    stopLoop(); const v = el.film; let over = false, to;
-    const fin = () => { if (over) return; over = true; clearTimeout(to); filmEnd = null; el.still.src = `img/last_${name}.webp`; el.still.hidden = false; v.hidden = true; v.pause(); v.removeAttribute('src'); v.load(); ok(); };
-    filmEnd = fin; v.src = `vid/${name}.mp4`; v.hidden = false; v.onended = fin; v.onerror = () => { v.hidden = true; el.still.src = `img/last_${name}.webp`; el.still.hidden = false; to = setTimeout(fin, 2500); };
-    to = setTimeout(fin, FAST ? 100 : 14000); const p = v.play(); if (p && p.catch) p.catch(() => v.onerror()); if (sound) Snd.fx('film_' + name, .9);
+    stopLoop(); const v = el.film; let over = false, to, left = FAST ? 100 : 16000;
+    const fin = () => { if (over) return; over = true; clearInterval(to); filmEnd = null; el.still.src = `img/last_${name}.webp`; el.still.hidden = false; v.hidden = true; v.pause(); v.removeAttribute('src'); v.load(); ok(); };
+    let snd = null; filmEnd = () => { if (snd) snd.stop(); fin(); }; v.src = `vid/${name}.mp4`; v.hidden = false; v.onended = fin; v.onerror = () => { if (over) return; v.hidden = true; el.still.src = `img/last_${name}.webp`; el.still.hidden = false; left = 2500; };
+    to = setInterval(() => { if (!G.pz && (left -= 100) <= 0) fin(); }, 100); const p = v.play(); if (p && p.catch) p.catch(() => v.onerror()); if (sound) Snd.fx('film_' + name, .9).then(h => { if (over) { if (h) h.stop(); } else snd = h; });
   });
 }
+let skipFilm = () => {};
 const filmOff = () => { el.film.hidden = true; el.still.hidden = true; };
 
 /* ---------- state to the phones ---------- */
@@ -79,14 +86,15 @@ function onAct(id, a) {
   if (!mine.length) return;
   if (G.ch === 'lobby') { if (k === 'solo') { G.p = [{ ...G.p[0], cid: id }, { ...G.p[1], cid: id }]; lobby(); sync(); } if (k === 'go' && G.p[0] && G.p[1]) { Snd.start(); go('checkin'); } return; }
   if (k === 'pause') { pause(!G.pz); return; } if (G.pz) return;
-  if (k === 'skip') { if (filmEnd) filmEnd(); Snd.stopVo(); return; }
+  if (k === 'skip') { if (Date.now() - skipAt < 450) return; skipAt = Date.now(); if (filmEnd) { filmEnd(); if (G.ch === 'checkin') { skipFilm(); return; } } Snd.stopVo(); return; }
   if (k === 'hint') { const hk = CH[G.ch].hint && CH[G.ch].hint(), n = G.hints[hk] || 0; if (hk && n < DATA.hints[hk].en.length && a.at === n) { G.hints[hk] = n + 1; G.n.hints++; sync(); if (!G.busy && !el.sub.hidden === false) { const id2 = G.n.hints === 1 ? 'hint1' : G.n.hints === 2 ? 'hint2' : null; if (id2) quip(id2); } } return; }
   if (k === 'solve') { const c = CH[G.ch], hk = c.hint && c.hint(); if (c.solve && hk === a.h && (G.hints[hk] || 0) >= DATA.hints[hk].en.length && !G.busy) { G.n.skips++; c.solve(); } return; }
   const i = mine.includes(a.p) ? a.p : mine[0]; const c = CH[G.ch]; if (c && c.act) c.act(i, a);
 }
 // A line over the game that does not lock the phones.
-let quipN = 0;
-async function quip(id) { const q = ++quipN, run = TV.run, s = SCRIPT[id], txt = s[G.lang]; $('p', el.sub).textContent = txt; $('img', el.sub).src = `img/${FACE[s.who]}.webp`; el.sub.className = 'sub ' + s.who; el.sub.hidden = false; await (FAST ? wait(40) : Snd.say(G.lang, id, 1400 + txt.length * 62)); if (q === quipN && run === TV.run && !G.busy) el.sub.hidden = true; }
+let quipN = 0, skipAt = 0;
+let quipping = null;
+function quip(id) { const q = ++quipN, run = TV.run, ok = () => q === quipN && run === TV.run; const p = speak(id, ok).then(() => { if (ok()) el.sub.hidden = true; if (quipping === p) quipping = null; }); quipping = p; return p; }
 function onLive(id, l) {
   for (const i of [0, 1]) if (cid(i) === id && (l.p == null || l.p === i)) { live[i] = l; if (el.rings.classList.contains('on')) ringAt(i); const c = CH[G.ch]; if (c && c.live) c.live(i, l); }
 }
@@ -99,9 +107,9 @@ function pause(on) { G.pz = on; Snd.pause(on); el.pz.hidden = !on; if (on) { el.
 
 /* ---------- moving between rooms ---------- */
 async function go(ch) {
-  const run = ++TV.run; timers = []; quipN++; Snd.stopVo(); filmEnd = null; el.sub.hidden = true; rings(false); await new Promise(r => setTimeout(r, 0));
+  const run = ++TV.run; timers = []; quipN++; Snd.stopVo(); filmEnd = null; quipping = null; el.sub.hidden = true; rings(false); await new Promise(r => setTimeout(r, 0));
   G.busy = 1; el.veil.classList.add('on'); sync(); await wait(700); if (run !== TV.run) return;
-  filmOff(); hud(''); put(''); live = [{}, {}]; G.ch = ch; G.st = ''; G.c = {}; G.busy = 0; Scene.ahead(ch); const p = CH[ch].enter(); el.veil.classList.remove('on'); sync(); return p;
+  filmOff(); hud(''); put(''); live = [{}, {}]; G.ch = ch; G.st = ''; G.c = {}; G.busy = 0; Scene.ahead(ch); if (VO[ch]) Snd.voices(G.lang, Object.keys(SCRIPT).filter(k => VO[ch].split(' ').some(x => k.startsWith(x))).slice(0, 8)); const p = CH[ch].enter(); el.veil.classList.remove('on'); sync(); return p;
 }
 const next = ch => { const o = DATA.order, i = o.indexOf(ch); return i + 1 < o.length ? o[i + 1] : 'final'; };
 let bookGo = null;
@@ -135,6 +143,7 @@ function open(code) {
   TV.net = net;
 }
 function boot(app, lang) {
+  try { sessionStorage.setItem('r4.tv', '1'); } catch {}
   el.app = app; G = fresh(lang); layout(); last = performance.now(); setInterval(tick, 50);
   try { if (navigator.wakeLock) { const w = () => navigator.wakeLock.request('screen').catch(() => {}); w(); document.addEventListener('visibilitychange', () => { if (!document.hidden) w(); }); } } catch {}
   document.addEventListener('keydown', () => Snd.start()); document.addEventListener('pointerdown', () => Snd.start());
@@ -156,7 +165,7 @@ const spotsFor = (name, i) => DATA.spots[name][role(i)];
 CH.checkin = {
   async enter() {
     G.st = 'film'; Snd.music('theme'); Snd.amb('wind'); Snd.preload(['good', 'bad', 'stamp', 'shoji']); setBg('desk', false, true); put(sceneTV('desk')); const run = TV.run;
-    const f = film('intro', true); say('in_1', 'in_2'); await f; if (run !== TV.run) return; Snd.stopVo(); await veil(true); if (run !== TV.run) return; filmOff(); setBg('desk', true); el.veil.classList.remove('on'); Snd.fx('shoji');
+    await Promise.all([film('intro', true), say('in_1', 'in_2')]); if (run !== TV.run) return; G.busy = 1; el.sub.hidden = true; sync(); await veil(true); if (run !== TV.run) return; filmOff(); setBg('desk', true); el.veil.classList.remove('on'); Snd.fx('shoji');
     if (!(await say('ci_1', 'ci_2'))) return; G.st = 'cards'; G.c = { done: [0, 0] }; this.draw(); sync();
   },
   draw() {
@@ -389,7 +398,7 @@ CH.final = {
   async reveal() { this.out = []; clearInterval(this.iv); G.st = 'film'; rings(false); el.rings.classList.remove('big'); sync(); const run = TV.run; await veil(true); if (run !== TV.run) return; put(''); hud(''); Snd.music(null); el.veil.classList.remove('on'); G.busy = 1; sync(); await film('reveal', true); if (run !== TV.run) return; G.busy = 0; if (!(await say('fi_rev', 'fi_who'))) return; filmOff(); setBg('book'); Snd.music('puzzle'); this.who(); },
   who(no) { G.st = 'who'; G.c = { v: [0, 0], no }; hud(`<div class="sus"><h2>${t('who_q')}</h2><p>${t('who_sub')}</p><div>${DATA.suspects.map(s => `<figure class="${(this.out || []).includes(s) ? 'out' : ''}"><img src="img/x_${s}.webp" alt=""><figcaption>${tx(DATA.suspectName[s])}</figcaption></figure>`).join('')}</div></div>`); sync(); },
   async aWho(i, a) { const c = G.c; if (a.k !== 'v' || !DATA.suspects.includes(a.v)) return; c.v[i] = a.v; c.diff = 0; if (cid(0) === cid(1)) c.v = [a.v, a.v]; if (!both(c.v)) return sync(); if (c.v[0] !== c.v[1]) { c.v = [0, 0]; c.diff = 1; Snd.fx('bad', .5); return sync(); } if (a.v !== 'kettle') { (this.out = this.out || []).push(a.v); Snd.fx('bad'); G.st = 'x'; if (await say('fi_wbad')) this.who(a.v); return; } this.free(); },
-  async free() { const run = TV.run; G.st = 'x'; sync(); Snd.fx('whistle'); hud('<div class="pop"><img src="img/kettle.webp" alt=""></div>'); setBg('hall'); Snd.music('theme'); await wait(2600); if (run !== TV.run) return; if (!(await say('fi_free'))) return; this.word(); },
+  async free() { const run = TV.run; G.st = 'x'; sync(); Snd.fx('whistle'); hud('<div class="pop"><img src="img/kettle.webp" alt=""></div>'); setBg('hall'); Snd.music('theme'); await wait(3600); if (run !== TV.run) return; if (!(await say('fi_free'))) return; this.word(); },
   word() { G.st = 'word'; G.c = { ok: [0, 0], miss: [0, 0] }; this.wd(); sync(); },
   wd() { hud(`<div class="pop small"><img src="img/kettle.webp" alt=""></div><div class="note"><h2>${t('word_q')}</h2><p>${t('word_sub')}</p><p class="two">${[0, 1].map(i => `<span class="${G.c.ok[i] ? 'on' : ''}">${crest(G.p[i].crest)}${esc(nm(i))}</span>`).join('')}</p></div>`); },
   async aWord(i, a) { const c = G.c; if (a.k !== 'say' || c.ok[i]) return; if (same(a.w, G.word)) { c.ok[i] = 1; if (cid(0) === cid(1)) c.ok = [1, 1]; Snd.fx('good'); this.wd(); sync(); if (both(c.ok)) this.out2(); } else { c.miss[i]++; Snd.fx('bad', .6); sync(); } },

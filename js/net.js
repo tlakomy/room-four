@@ -151,7 +151,7 @@ function join(code, id, cb) {
       const keys = await genKeys(), pub = await pubOf(keys), T = 'roomfour/v1/' + code;
       relays = BROKERS.map(u => { let key = null, hello; const q = mqtt(u, T + '/p/' + id, async s => {
         const m = JSON.parse(s);
-        if (m.pub) { key = await derive(keys, m.pub); outs.relay = async o => q.pub(T + '/tv', J({ id, ...(await seal(key, o)) })); outs.relay({ ...pack(), q: 1 }); return; }
+        if (m.pub) { key = await derive(keys, m.pub); outs.relay = async o => { if (key) { try { q.pub(T + '/tv', J({ id, ...(await seal(key, o)) })); } catch {} } }; outs.relay({ ...pack(), q: 1 }); return; }
         if (m.again) { key = null; return; }
         if (key) got(await unseal(key, m), 'relay');
       }, () => { clearInterval(hello); const hi = () => { if (!key) q.pub(T + '/tv', J({ id, pub })); }; hi(); hello = setInterval(hi, 2500); }); return q; });

@@ -2,6 +2,7 @@
 (() => {
 'use strict';
 const S = { ac: null, buf: new Map(), cur: null, curName: null, want: null, vo: null, voDone: null };
+const log = (ev, type, name, dur) => { if (window.SndLog) window.SndLog.push({ t: performance.now(), ev, type, name, dur }); };
 const url = { m: n => `audio/m/${n}.mp3`, s: n => `audio/s/${n}.mp3` };
 function start() {
   if (S.ac) { if (S.ac.state !== 'running') S.ac.resume().catch(() => {}); return; }
@@ -23,22 +24,29 @@ async function music(name, loop) {
   S.want = name; if (!S.ac) return; if (S.curName === name) return; S.curName = name;
   const old = S.cur; S.cur = null; if (old) { ramp(old.g, 0, 1.6); setTimeout(() => { try { old.n.stop(); } catch {} }, 1800); }
   if (!name) return;
-  try { const b = await load(url.m(name), false); if (S.curName !== name) return; S.cur = src(b, S.mus, loop !== false, 0); ramp(S.cur.g, 1, 1.8); } catch { if (S.curName === name) S.curName = null; }
+  try { const b = await load(url.m(name), false); if (S.curName !== name) return; S.cur = src(b, S.mus, loop !== false, 0); log('start', 'music', name, b.duration); ramp(S.cur.g, 1, 1.8); } catch { if (S.curName === name) S.curName = null; }
 }
-async function fx(name, gain) { if (!S.ac) return; try { src(await load(url.s(name)), S.fx, false, gain); } catch {} }
+// An effect that took over a second to load is dropped rather than played late.
+async function fx(name, gain) { if (!S.ac) return null; const at = performance.now(); try { const b = await load(url.s(name)); if (performance.now() - at > 1200 && !/^film_/.test(name)) return null; const h = src(b, S.fx, false, gain); log('start', 'fx', name, b.duration); h.n.onended = () => log('end', 'fx', name); return { stop() { ramp(h.g, 0, .25); setTimeout(() => { try { h.n.stop(); } catch {} }, 300); } }; } catch { return null; } }
 async function amb(name) { if (S.amb) { const a = S.amb; S.amb = null; ramp(a.g, 0, 1); setTimeout(() => { try { a.n.stop(); } catch {} }, 1100); } S.ambName = name; if (!name || !S.ac) return; try { const b = await load(url.s(name)); if (S.ambName === name && !S.amb) S.amb = src(b, S.fx, true, .7); } catch {} }
 // Speaks a line; resolves when it ends (or after ms if there is no sound).
-function say(lang, id, ms) {
-  stopVo(false);
+const vkey = (l, id) => `audio/vo/${l}/${id}.mp3`, voices = [];
+function voice(l, id) { const k = vkey(l, id); if (!S.buf.has(k)) { voices.push(k); while (voices.length > 14) S.buf.delete(voices.shift()); } return load(k); }
+function say(lang, id, ms, onStart) {
+  stopVo();
   return new Promise(done => {
-    let over = false; const fin = () => { if (over) return; over = true; clearTimeout(t); S.vo = null; if (S.ac) ramp(S.mus, .55, .6); done(); };
-    const tmo = () => { if (S.held) { t = setTimeout(tmo, 600); return; } fin(); }; let t = setTimeout(tmo, ms); S.voDone = fin;
-    if (!S.ac || S.ac.state !== 'running') return;
-    load(`audio/vo/${lang}/${id}.mp3`, false).then(b => { if (over) return; clearTimeout(t); ramp(S.mus, .2, .25); S.vo = src(b, S.v); S.vo.n.onended = fin; t = setTimeout(tmo, b.duration * 1000 + 1500); }).catch(() => {});
+    let over = false, t = 0, node = null, end = 0, left = ms;
+    const fin = () => { if (over) return; over = true; clearInterval(t); if (S.voDone === fin) S.voDone = null; if (node) { node.n.onended = null; try { node.n.stop(); } catch {} if (S.vo === node) S.vo = null; } if (S.ac) { ramp(S.mus, .55, .6); ramp(S.fx, .8, .4); } done(); };
+    // Safety net only. While paused nothing counts down; once the voice plays, its own clock decides.
+    t = setInterval(() => { if (S.held) return; if (node ? S.ac.currentTime > end + 1 : (left -= 200) <= 0) fin(); }, 200); S.voDone = fin;
+    if (!S.ac) { if (onStart) onStart(); return; }
+    // a line that begins while paused waits for the game to go on; without any sound allowed, the subtitle alone runs
+    const ready = async () => { for (let n = 0; !over; ) { if (!S.held) { if (S.ac.state === 'running') return true; if (n === 0) S.ac.resume().catch(() => {}); if (++n > 12) return false; } await new Promise(k => setTimeout(k, 80)); } return false; };
+    Promise.all([voice(lang, id), ready()]).then(([b, run]) => { if (over) return; if (!run) { if (onStart) onStart(); return; } ramp(S.mus, .2, .25); ramp(S.fx, .3, .2); node = S.vo = src(b, S.v); end = S.ac.currentTime + b.duration; log('start', 'vo', id, b.duration); if (onStart) onStart(); node.n.onended = () => { log('end', 'vo', id); fin(); }; }).catch(() => { if (!over && onStart) onStart(); });
   });
 }
-function stopVo(call = true) { const v = S.vo, d = S.voDone; S.vo = null; S.voDone = null; if (v) { v.n.onended = null; try { v.n.stop(); } catch {} } if (d && call) d(); else if (d) d(); }
+function stopVo() { const d = S.voDone; S.voDone = null; if (S.vo) log('cut', 'vo', ''); if (d) d(); }
 function pause(on) { if (S.ac) { try { on ? S.ac.suspend() : S.ac.resume(); } catch {} } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ac && S.ac.state !== 'running' && !S.held) S.ac.resume().catch(() => {}); });
-window.Snd = { start, music, fx, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, get ok() { return !!S.ac && S.ac.state === 'running'; } };
+window.Snd = { start, music, fx, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, get ok() { return !!S.ac && S.ac.state === 'running'; } };
 })();

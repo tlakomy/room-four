@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const V = window.VERSION = '1.0.2';
+const V = window.VERSION = '1.1.0';
 const app = document.getElementById('app'), ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 window.Store = ls;
 const Q = new URLSearchParams(location.search);
@@ -16,8 +16,10 @@ function chooser() {
     if (b.dataset.l) { lang = b.dataset.l; ls.set('r4.lang', lang); return chooser(); }
     app.onclick = null; if (b.dataset.m === 'tv') { Snd.start(); TV.boot(app, lang); } else Phone.boot(app, lang); };
 }
+// a TV page that is reloaded goes straight back to being the TV when there is a game to continue
+function wasTv() { try { return sessionStorage.getItem('r4.tv') === '1' && !!ls.get('r4.save'); } catch { return false; } }
 const m = /^#([A-Za-z]{4})$/.exec(location.hash);
 if (m) Phone.boot(app, lang, m[1].toUpperCase());
-else if (Q.has('tv')) TV.boot(app, lang);
+else if (Q.has('tv') || wasTv()) TV.boot(app, lang);
 else chooser();
 })();
