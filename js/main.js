@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const V = window.VERSION = '1.0.0';
+const V = window.VERSION = '1.0.1';
 const app = document.getElementById('app'), ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 window.Store = ls;
 const Q = new URLSearchParams(location.search);
@@ -14,7 +14,7 @@ function chooser() {
   app.querySelector('.main').focus();
   app.onclick = e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.l) { lang = b.dataset.l; ls.set('r4.lang', lang); return chooser(); }
-    app.onclick = null; if (b.dataset.m === 'tv') { Snd.start(); TV.boot(app, lang); try { document.documentElement.requestFullscreen().catch(() => {}); } catch {} } else Phone.boot(app, lang); };
+    app.onclick = null; if (b.dataset.m === 'tv') { Snd.start(); TV.boot(app, lang); } else Phone.boot(app, lang); };
 }
 const m = /^#([A-Za-z]{4})$/.exec(location.hash);
 if (m) Phone.boot(app, lang, m[1].toUpperCase());
