@@ -6,7 +6,11 @@ const Q = new URLSearchParams(location.search), LITE = Q.get('fx') === 'lite', F
 const SAVE = 'r4.save', $ = (s, r) => (r || document).querySelector(s);
 const TV = window.TV = { boot, run: 0 };
 let G, net, el = {}, live = [{}, {}], last = 0, timers = [];
-const fresh = lang => ({ lang, ch: 'lobby', st: '', p: [null, null], L: 0, word: '', stamps: [], hints: {}, n: { hints: 0, chest: 0, loops: 0, crock: 0, ink: 0, skips: 0 }, ms: 0, c: {}, busy: 0, pz: false });
+const EDGE = ['pick', 'lobby', 'end', 't_out', 'v_out'];
+// One entry per night. The other two register themselves with TV.add (train.js, venice.js).
+const NIGHT = TV.nights = { r4: { id: 'r4', title: 'title', tag: 'tag_r4', note: 'lob_note', bg: 'inn', mark: '四号室', first: 'checkin', line: 'in_1', order: DATA.order, quips: ['hint1', 'hint2'], solo: 1, music: 'theme', amb: 'wind' } };
+const N = () => NIGHT[G.s] || NIGHT.r4;
+const fresh = (lang, s) => ({ s: s || 'r4', x: {}, lang, ch: 'lobby', st: '', p: [null, null], L: 0, word: '', stamps: [], hints: {}, n: { hints: 0, chest: 0, loops: 0, crock: 0, ink: 0, skips: 0 }, ms: 0, c: {}, busy: 0, pz: false });
 const t = (k, ...a) => T(G.lang, k, ...a), tx = o => o[G.lang] || o.en;
 const nm = i => (G.p[i] && G.p[i].name) || t('guest', i + 1), role = i => (i === G.L ? 'L' : 'M'), other = i => 1 - i;
 const both = a => a[0] && a[1], rnd = n => Math.random() * n | 0, shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -15,19 +19,20 @@ const both = a => a[0] && a[1], rnd = n => Math.random() * n | 0, shuffle = a =>
 const wait = ms => new Promise(ok => timers.push({ left: FAST ? Math.min(ms, 60) : ms, ok }));
 function tick() {
   const now = performance.now(), dt = Math.min(now - last, 400); last = now; if (!G || G.pz) return;
-  if (!['lobby', 'end'].includes(G.ch)) G.ms += dt;
+  if (!EDGE.includes(G.ch)) G.ms += dt;
   const due = []; timers = timers.filter(x => (x.left -= dt) > 0 || (due.push(x), false)); due.forEach(x => x.ok());
   const c = CH[G.ch]; if (c && c.tick) c.tick(dt / 1000);
 }
 
 /* ---------- stage ---------- */
 function layout() {
-  document.body.className = 'istv'; document.documentElement.lang = G.lang;
+  theme(); document.documentElement.lang = G.lang;
   el.app.innerHTML = `<div class="stage"><div class="bgs"><img class="bg" alt=""><img class="bg" alt=""><video class="loop" muted playsinline loop></video></div><div class="scene"></div><div class="rings"><i class="ring L"><b></b></i><i class="ring M"><b></b></i></div><div class="hud"></div><div class="sub" hidden><img alt=""><p></p></div><video class="film" playsinline muted hidden></video><img class="film still" alt="" hidden><div class="veil"></div><div class="pz" hidden></div><div class="net"></div></div>`;
   for (const [k, s] of Object.entries({ scene: '.scene', hud: '.hud', sub: '.sub', film: 'video.film', still: '.still', loop: '.loop', veil: '.veil', pz: '.pz', net: '.net', stage: '.stage', rings: '.rings' })) el[k] = $(s, el.app);
   el.bg = [...el.app.querySelectorAll('.bg')]; el.ring = { L: $('.ring.L', el.app), M: $('.ring.M', el.app) };
   el.app.onclick = e => { const b = e.target.closest('[data-a]'); if (b) menu(b.dataset.a, b.dataset); };
 }
+const theme = () => { document.body.className = 'istv s-' + G.s; };
 let bgName = null, bgi = 0;
 function setBg(name, loop, quick) {
   if (bgName !== name) { bgName = name; const next = el.bg[bgi ^= 1], old = el.bg[bgi ^ 1]; next.src = `img/${name}.webp`; next.style.transitionDuration = quick ? '.01s' : ''; old.style.transitionDuration = quick ? '.01s' : ''; next.classList.add('on'); old.classList.remove('on'); }
@@ -39,9 +44,9 @@ const hud = h => { el.hud.innerHTML = h; }, put = h => { el.scene.innerHTML = h;
 const veil = async on => { el.veil.classList.toggle('on', on); await wait(on ? 650 : 100); };
 function rings(on) { el.rings.classList.toggle('on', !!on); if (on) for (const i of [0, 1]) { const r = role(i); $('b', el.ring[r]).textContent = nm(i); ringAt(i); } }
 function ringAt(i) { const l = live[i], e = el.ring[role(i)]; if (l.x == null) { e.style.opacity = 0; return; } e.style.opacity = ''; e.style.transform = `translate(${l.x}em,${l.y * .5625}em) translate(-50%,-50%)`; }
-const FACE = { k: 'keeper', f: 'fox', t: 'kettle' };
+const FACE = TV.face = { k: 'keeper', f: 'fox', t: 'kettle' };
 // Speaks lines one after another. False when the game has moved on meanwhile.
-const VO = { checkin: 'in_ ci_', room: 'rm_', corridor: 'co_', bath: 'ba_', kitchen: 'ki_', banquet: 'bq_', ink: 'nk_', final: 'fi_' };
+const VO = TV.vo = { checkin: 'in_ ci_', room: 'rm_', corridor: 'co_', bath: 'ba_', kitchen: 'ki_', banquet: 'bq_', ink: 'nk_', final: 'fi_' };
 // the subtitle appears with the first sound of the line, or after a moment if the voice is slow to load
 async function speak(id, alive) {
   const s = SCRIPT[id], txt = s[G.lang]; let shown = false;
@@ -52,7 +57,7 @@ let sayN = 0;
 async function say(...ids) {
   const run = TV.run, n = ++sayN, ok = () => run === TV.run && n === sayN; G.busy = 1; Snd.voices(G.lang, ids); sync();
   if (quipping) { await Promise.race([quipping, wait(7000)]); if (!ok()) return false; } quipN++;
-  let cut = false; if (ids[0] === 'in_1') skipFilm = () => { cut = true; Snd.stopVo(); };
+  let cut = false; if (ids[0] === N().line) skipFilm = () => { cut = true; Snd.stopVo(); };
   for (const id of ids) { if (cut) break; await speak(id, ok); if (!ok()) return false; await wait(220); if (!ok()) return false; }
   el.sub.hidden = true; G.busy = 0; sync(); return true;
 }
@@ -71,23 +76,24 @@ const filmOff = () => { el.film.hidden = true; el.still.hidden = true; };
 
 /* ---------- state to the phones ---------- */
 function view(cid) {
-  const mine = [0, 1].filter(i => G.p[i] && G.p[i].cid === cid), v = { v: VERSION, lang: G.lang, ch: G.ch, st: G.st, me: mine, p: G.p.map(x => x && { n: x.name, k: x.crest, on: !!(net && net.on(x.cid)) }), L: G.L, busy: G.busy, pz: G.pz, ns: G.stamps.length, c: {} };
+  const mine = [0, 1].filter(i => G.p[i] && G.p[i].cid === cid), v = { v: VERSION, s: G.s, solo: !!N().solo, x: N().share ? N().share() : null, lang: G.lang, ch: G.ch, st: G.st, me: mine, p: G.p.map(x => x && { n: x.name, k: x.crest, on: !!(net && net.on(x.cid)) }), L: G.L, busy: G.busy, pz: G.pz, ns: G.stamps.length, c: {} };
   const c = CH[G.ch]; if (c && c.view) for (const i of mine) v.c[i] = c.view(i) || {};
   const hk = c && c.hint && c.hint(); if (hk) { const all = DATA.hints[hk][G.lang], n = G.hints[hk] || 0; v.h = { k: hk, list: all.slice(0, n), more: n < all.length, solve: n >= all.length }; }
   return v;
 }
 let saveT = 0;
 function sync() { if (!net) return; net.push(view); clearTimeout(saveT); saveT = setTimeout(save, 300); }
-function save() { if (['lobby', 'end'].includes(G.ch)) return; Store.set(SAVE, JSON.stringify({ at: Date.now(), code: net.code, G: { ...G, c: {}, busy: 0, pz: false } })); }
+function save() { if (EDGE.includes(G.ch)) return; Store.set(SAVE, JSON.stringify({ at: Date.now(), code: net.code, G: { ...G, c: {}, busy: 0, pz: false } })); }
 const cid = i => G.p[i] && G.p[i].cid;
 function onAct(id, a) {
   const mine = [0, 1].filter(i => cid(i) === id), k = a.k;
   if (k === 'take') { const i = +a.i; if (i === 0 || i === 1) { G.p[i] = { ...(G.p[i] || {}), cid: id }; lobby(); sync(); } return; }
   if (!mine.length) return;
-  if (G.ch === 'lobby') { if (k === 'solo') { G.p = [{ ...G.p[0], cid: id }, { ...G.p[1], cid: id }]; lobby(); sync(); } if (k === 'go' && G.p[0] && G.p[1]) { Snd.start(); go('checkin'); } return; }
+  if (G.ch === 'pick') { if (k === 'night' && NIGHT[a.s]) choose(a.s); return; }
+  if (G.ch === 'lobby') { if (k === 'nights') return pick(); if (k === 'solo' && N().solo) { G.p = [{ ...G.p[0], cid: id }, { ...G.p[1], cid: id }]; lobby(); sync(); } if (k === 'go' && G.p[0] && G.p[1]) { Snd.start(); go(N().first); } return; }
   if (k === 'pause') { pause(!G.pz); return; } if (G.pz) return;
-  if (k === 'skip') { if (Date.now() - skipAt < 450) return; skipAt = Date.now(); if (filmEnd) { filmEnd(); if (G.ch === 'checkin') { skipFilm(); return; } } Snd.stopVo(); return; }
-  if (k === 'hint') { const hk = CH[G.ch].hint && CH[G.ch].hint(), n = G.hints[hk] || 0; if (hk && n < DATA.hints[hk].en.length && a.at === n) { G.hints[hk] = n + 1; G.n.hints++; sync(); if (!G.busy && !el.sub.hidden === false) { const id2 = G.n.hints === 1 ? 'hint1' : G.n.hints === 2 ? 'hint2' : null; if (id2) quip(id2); } } return; }
+  if (k === 'skip') { if (Date.now() - skipAt < 450) return; skipAt = Date.now(); if (filmEnd) { filmEnd(); if (G.ch === N().first) { skipFilm(); return; } } Snd.stopVo(); return; }
+  if (k === 'hint') { const hk = CH[G.ch].hint && CH[G.ch].hint(), n = G.hints[hk] || 0; if (hk && n < DATA.hints[hk].en.length && a.at === n) { G.hints[hk] = n + 1; G.n.hints++; sync(); if (!G.busy && !el.sub.hidden === false) { const id2 = N().quips[G.n.hints - 1]; if (id2) quip(id2); } } return; }
   if (k === 'solve') { const c = CH[G.ch], hk = c.hint && c.hint(); if (c.solve && hk === a.h && (G.hints[hk] || 0) >= DATA.hints[hk].en.length && !G.busy) { G.n.skips++; c.solve(); } return; }
   const i = mine.includes(a.p) ? a.p : mine[0]; const c = CH[G.ch]; if (c && c.act) c.act(i, a);
 }
@@ -100,7 +106,7 @@ function onLive(id, l) {
 }
 function onJoin(id) {
   if ([0, 1].some(i => cid(i) === id)) { sync(); return; }
-  if (G.ch === 'lobby') { const i = [0, 1].find(k => !G.p[k] || !net.on(G.p[k].cid)); if (i != null) { G.p[i] = { name: G.p[i] && G.p[i].name, crest: G.p[i] && G.p[i].crest, cid: id }; Snd.fx('good'); lobby(); } }
+  if (G.ch === 'lobby' || G.ch === 'pick') { const i = [0, 1].find(k => !G.p[k] || !net.on(G.p[k].cid)); if (i != null) { G.p[i] = { name: G.p[i] && G.p[i].name, crest: G.p[i] && G.p[i].crest, cid: id }; Snd.fx('good'); lobby(); } }
   sync();
 }
 function pause(on) { G.pz = on; Snd.pause(on); el.pz.hidden = !on; if (on) { el.pz.innerHTML = `<h2>${t('paused')}</h2><p>${t('paused2')}</p>`; el.film.pause(); } else { last = performance.now(); if (!el.film.hidden) el.film.play().catch(() => {}); } sync(); }
@@ -126,17 +132,26 @@ const stamps = () => `<div class="mini">${DATA.order.map(c => G.stamps.includes(
 /* ---------- lobby ---------- */
 const joinUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 function lobby() {
-  if (G.ch !== 'lobby') return; if (bgName !== 'inn') setBg('inn');
+  if (G.ch !== 'lobby') return; theme(); setBg(N().bg);
   const st = net.status(), url = joinUrl(); let qr = '';
   if (st === 'on') { const q = window.qrcode(0, 'M'); q.addData(url + location.search.replace(/[?&](tv|fast)\b/g, '') + '#' + net.code); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
-  hud(`<div class="lobby"><div class="lt"><p class="ck" aria-hidden="true">四号室</p><h1>${t('title')}</h1><p>${t('lob_note')}</p></div>
+  hud(`<div class="lobby"><div class="lt"><p class="ck" aria-hidden="true">${N().mark}</p><h1>${t(N().title)}</h1><p>${t(N().note)}</p></div>
   <div class="lj"><div class="qr">${qr}</div><div><p>${t('lob_1')}</p><p>${t('lob_2', `<b>${url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</b>`)}</p><p class="code">${st === 'on' ? net.code.split('').map(c => `<i>${c}</i>`).join('') : `<span>${t(st === 'off' ? 'net_off' : 'net_wait')}</span>`}</p></div></div>
   <div class="lg">${[0, 1].map(i => `<div class="guest ${G.p[i] ? 'on' : ''}"><b>${G.p[i] ? t('lob_ready') : t('lob_wait')}</b><span>${G.p[i] ? esc(G.p[i].name || t('guest', i + 1)) : ''}</span></div>`).join('')}</div></div>`);
 }
-function menu(a) {
-  Snd.start(); Scene.ahead('checkin');
-  if (a === 'cont') { const s = JSON.parse(Store.get(SAVE)); G = s.G; open(s.code); const ch = G.ch; G.ch = 'pre'; go(ch); }
-  if (a === 'new') { Store.set(SAVE, ''); open(); Snd.music('theme'); Snd.amb('wind'); lobby(); }
+// Three nights to choose from: with the TV's remote or keyboard, or on a phone that is already in.
+function pick() {
+  G = { ...fresh(G.lang), p: G.p, ch: 'pick' }; TV.run++; quipN++; Snd.stopVo(); el.sub.hidden = true; filmOff(); put(''); rings(false); document.body.className = 'istv s-pick'; setBg('inn');
+  hud(`<div class="nights"><h1>${t('all')}</h1><p>${t('all_pick')}</p><div>${Object.values(NIGHT).map(n => `<button data-a="night" data-s="${n.id}" class="night n-${n.id}"><img src="img/${n.bg}.webp" alt=""><span><b>${t(n.title)}</b><i>${t(n.tag)}</i></span></button>`).join('')}</div></div>`);
+  const f = $('.night', el.hud); if (f) f.focus(); sync();
+}
+function choose(s) { Snd.start(); G = { ...fresh(G.lang, s), p: G.p }; theme(); if (!net) open(); Scene.ahead(N().first); Snd.music(N().music); Snd.amb(N().amb); Snd.fx('good'); lobby(); sync(); }
+document.addEventListener('keydown', e => { if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return; const b = [...document.querySelectorAll('.night,.tagbtn')], i = b.indexOf(document.activeElement); if (!b.length) return; e.preventDefault(); b[(i + (/Left|Up/.test(e.key) ? b.length - 1 : 1)) % b.length].focus(); });
+function menu(a, d) {
+  Snd.start();
+  if (a === 'night') return choose(d.s);
+  if (a === 'cont') { const s = JSON.parse(Store.get(SAVE)); G = { ...fresh(s.G.lang, s.G.s), ...s.G }; theme(); open(s.code); const ch = G.ch; G.ch = 'pre'; go(ch); }
+  if (a === 'new') { Store.set(SAVE, ''); const s = Q.get('s'); if (NIGHT[s]) choose(s); else pick(); }
 }
 function open(code) {
   net = Net.host(code, { act: onAct, live: onLive, join: onJoin, change() { if (G.ch === 'lobby') lobby(); el.net.textContent = net && net.status() === 'off' ? t('net_off') : ''; } });
@@ -147,18 +162,23 @@ function boot(app, lang) {
   el.app = app; G = fresh(lang); layout(); last = performance.now(); setInterval(tick, 50);
   try { if (navigator.wakeLock) { const w = () => navigator.wakeLock.request('screen').catch(() => {}); w(); document.addEventListener('visibilitychange', () => { if (!document.hidden) w(); }); } } catch {}
   document.addEventListener('keydown', () => Snd.start()); document.addEventListener('pointerdown', () => Snd.start());
-  document.addEventListener('keydown', e => { if (e.key === 'p' && net && !['lobby', 'end'].includes(G.ch)) pause(!G.pz); });
+  document.addEventListener('keydown', e => { if (e.key === 'p' && net && !EDGE.includes(G.ch)) pause(!G.pz); });
   let s = null; try { s = JSON.parse(Store.get(SAVE) || 'null'); } catch {}
   const jump = Q.get('ch');
-  if (s && s.G && Date.now() - s.at < 36e5 * 24 && !jump) { G.lang = s.G.lang; setBg('inn'); hud(`<div class="lobby"><div class="lt"><p class="ck" aria-hidden="true">四号室</p><h1>${t('title')}</h1><div class="cb"><button data-a="cont" class="tagbtn main"><b>${t('cont')}</b><span>${t('stamps')}: ${s.G.stamps.length} / 6</span></button><button data-a="new" class="tagbtn"><b>${t('cont2')}</b></button></div></div></div>`); $('.main', el.hud).focus(); return; }
+  if (s && s.G && Date.now() - s.at < 36e5 * 24 && !jump) { G = fresh(s.G.lang, s.G.s); theme(); setBg(N().bg); hud(`<div class="lobby"><div class="lt"><p class="ck" aria-hidden="true">${N().mark}</p><h1>${t(N().title)}</h1><div class="cb"><button data-a="cont" class="tagbtn main"><b>${t('cont')}</b><span>${t('sofar')}: ${s.G.stamps.length} / ${N().order.length}</span></button><button data-a="new" class="tagbtn"><b>${t('cont2')}</b></button></div></div></div>`); $('.main', el.hud).focus(); return; }
   menu('new');
 }
 // Test helper: ?ch=bath jumps there once two phones are in.
-TV.jump = (ch, seed) => { G.p[0] = { a: [0, 1, 2, 3, 0], crest: 'crane', ...G.p[0], name: (G.p[0] || {}).name || 'Ania' }; G.p[1] = { a: [1, 2, 3, 0, 1], crest: 'wave', ...G.p[1], name: (G.p[1] || {}).name || 'Tomek' }; G.word = G.word || 'Pierożek'; Object.assign(G, seed || {}); return go(ch); };
+TV.jump = (ch, seed) => { G.s = /^t_/.test(ch) ? 'train' : /^v_/.test(ch) ? 'venice' : 'r4'; theme(); G.p[0] = { a: [0, 1, 2, 3, 0], crest: 'crane', ...G.p[0], name: (G.p[0] || {}).name || 'Ania' }; G.p[1] = { a: [1, 2, 3, 0, 1], crest: 'wave', ...G.p[1], name: (G.p[1] || {}).name || 'Tomek' }; G.word = G.word || 'Pierożek'; Object.assign(G, seed || {}); return go(ch); };
 Object.defineProperty(TV, 'G', { get: () => G }); Object.defineProperty(TV, 'live', { get: () => live });
 
 /* ====================================================================== rooms ====================================================================== */
 const CH = TV.CH = {};
+const again = () => { G.p = G.p.map(x => ({ cid: x.cid, name: x.name, crest: x.crest })); Snd.music('theme'); pick(); };
+// What the other nights are built from.
+TV.kit = { $, T: t, tx, nm, cid, other, both, rnd, shuffle, wait, setBg, hud, put, veil, say, quip, film, filmOff, sync, go, again, el, FAST, norm: s => norm(s), get G() { return G; }, get live() { return live; }, clearLive() { live = [{}, {}]; }, saveOff() { Store.set(SAVE, ''); },
+  done(ch) { if (!G.stamps.includes(ch)) G.stamps.push(ch); } };
+TV.add = (n, chapters) => { NIGHT[n.id] = n; Object.assign(CH, chapters); };
 const spotsFor = (name, i) => DATA.spots[name][role(i)];
 
 /* ---------- check-in ---------- */
@@ -415,7 +435,7 @@ CH.end = {
     const c = G.c; hud(`<div class="page"><p class="ck">四号室</p><h1>${t('end_h')}</h1><p class="names">${[0, 1].map(i => `<span>${crest(G.p[i].crest)}${esc(nm(i))}</span>`).join('')}</p><p>${t('end_sub')}</p><dl><dt>${t('end_time')}</dt><dd>${m} min</dd><dt>${t('end_hints')}</dt><dd>${c.h}</dd><dt>${t('end_word')}</dt><dd>${esc(G.word)}</dd></dl><p class="rank">“${t('rank')[c.r]}”</p><p class="seals">${DATA.order.map(k => seal(DATA.stampKanji[k])).join('')}${seal('釜')}</p></div>`); await wait(6000); if (run === TV.run) quip('end');
   },
   view() { return G.st === 'page' ? { ...G.c, names: [nm(0), nm(1)], crests: G.p.map(p => p.crest) } : {}; },
-  act(i, a) { if (a.k !== 'again') return; TV.run++; const p = G.p, l = G.lang; G = fresh(l); G.p = p.map(x => ({ cid: x.cid, name: x.name, crest: x.crest })); quipN++; Snd.stopVo(); el.sub.hidden = true; filmOff(); put(''); Snd.music('theme'); lobby(); sync(); },
+  act(i, a) { if (a.k === 'again') again(); },
 };
 // "Continue" on the guest book page
 for (const k of DATA.order) { const c = CH[k], act = c.act, h = c.hint, v = c.view; c.act = function (i, a) { if (G.st === 'book') { if (a.k === 'next' && bookGo) bookGo(); return; } return act.call(this, i, a); }; c.view = function (i) { return G.st === 'book' ? { got: G.c.got } : v.call(this, i); }; c.hint = () => (G.st === 'book' ? null : h()); }

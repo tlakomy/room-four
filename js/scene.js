@@ -52,8 +52,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 // the hanko, one per chapter
 const seal = (k, cls) => `<span class="seal ${cls || ''}">${k}</span>`;
 // fetch pictures ahead of time, so a room never opens half-drawn
+const NIGHTS = {}; // chapter -> pictures, filled in by the other nights
 const seen = new Set(), pre = l => l.forEach(n => { if (seen.has(n)) return; seen.add(n); const i = new Image(); i.src = `img/${n}.webp`; seen[n] = i; });
 const NEED = { checkin: ['desk', 'desk_m', 'keeper', 'tanuki', 'fox', 'lantern', 'mirror'], room: ['room', 'room_m', 'book'], corridor: ['corridor', 'cor_m', ...Object.keys(PATCH).map(k => 'p_' + k)], bath: ['bath', 'bath_m', 'bath_bow', 'bath_open'], kitchen: ['kitchen'], banquet: ['banquet', ...Object.keys(DATA.guests)], ink: ['ink0', 'ink1', 'ink2', 'ink3', 'ink4', 'ink5'], final: ['shadows', 'hall', 'kettle', 'fox', 'last_reveal', ...DATA.suspects.map(k => 'x_' + k)], end: ['dawn', 'last_dawn'] }, FLOW = Object.keys(NEED);
-const ahead = (ch, phone) => { const i = FLOW.indexOf(ch); for (const c of FLOW.slice(Math.max(i, 0), i + 2)) if (!phone || !['kitchen', 'ink'].includes(c)) pre(NEED[c].filter(n => !phone || !/^(ink|book|last|shadows|hall|bath_|kitchen)/.test(n) || n === 'bath_m')); };
-window.Scene = { ahead, scene, PATCH, crest, pic, strokes, esc, seal, box };
+const ahead = (ch, phone) => { if (NIGHTS[ch]) return pre(NIGHTS[ch]); const i = FLOW.indexOf(ch); for (const c of FLOW.slice(Math.max(i, 0), i + 2)) if (!phone || !['kitchen', 'ink'].includes(c)) pre(NEED[c].filter(n => !phone || !/^(ink|book|last|shadows|hall|bath_|kitchen)/.test(n) || n === 'bath_m')); };
+window.Scene = { NIGHTS, CREST, ahead, scene, PATCH, crest, pic, strokes, esc, seal, box };
 })();

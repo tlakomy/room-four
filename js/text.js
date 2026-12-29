@@ -1,8 +1,9 @@
 // Every on-screen text that is not spoken, in both languages. T(lang, key, ...args)
 window.TEXT = {
 en: {
- title: 'Room Four', tag: 'An escape room for two, one TV and two phones.',
- im_tv: 'This is the TV', im_tv2: 'Shows the inn to both of you', im_ph: 'This is my phone', im_ph2: 'Join with the code on the TV',
+ all: 'Three Nights for Two', all_tag: 'Escape rooms for two people, one TV and two phones.', all_pick: 'Which night is it?', sofar: 'Solved so far',
+ title: 'Room Four', tag_r4: 'A Japanese inn with a room it should not have.', another: 'Another night',
+ im_tv: 'This is the TV', im_tv2: 'The big screen for both of you', im_ph: 'This is my phone', im_ph2: 'Join with the code on the TV',
  lang: 'Language', start_tv: 'Open the inn', cont: 'Continue last night', cont2: 'Start again',
  lob_h: 'Two guests, two phones', lob_1: 'Scan this with each phone', lob_2: 'or open {0} and type', lob_wait: 'Waiting for a guest', lob_ready: 'Checked in',
  lob_note: 'About an hour. Sit where you can both see the TV, and keep your phone to yourself.',
@@ -40,8 +41,9 @@ en: {
  stamp_got: 'Stamp {0} of 6', go: 'Continue',
 },
 pl: {
- title: 'Pokój numer cztery', tag: 'Escape room dla dwojga, na jeden telewizor i dwa telefony.',
- im_tv: 'To jest telewizor', im_tv2: 'Pokazuje gospodę wam obojgu', im_ph: 'To mój telefon', im_ph2: 'Dołącz kodem z telewizora',
+ all: 'Trzy noce dla dwojga', all_tag: 'Escape roomy dla dwóch osób, na jeden telewizor i dwa telefony.', all_pick: 'Którą noc wybieracie?', sofar: 'Rozwiązane',
+ title: 'Pokój numer cztery', tag_r4: 'Japońska gospoda i pokój, którego nie powinno być.', another: 'Inna noc',
+ im_tv: 'To jest telewizor', im_tv2: 'Duży ekran dla was obojga', im_ph: 'To mój telefon', im_ph2: 'Dołącz kodem z telewizora',
  lang: 'Język', start_tv: 'Otwórz gospodę', cont: 'Wróć do wczorajszej nocy', cont2: 'Zacznij od nowa',
  lob_h: 'Dwoje gości, dwa telefony', lob_1: 'Zeskanujcie to każdym telefonem', lob_2: 'albo otwórzcie {0} i wpiszcie', lob_wait: 'Czekamy na gościa', lob_ready: 'Jest na miejscu',
  lob_note: 'Około godziny. Usiądźcie tak, żeby oboje widzieć telewizor, i nie pokazujcie sobie telefonów.',

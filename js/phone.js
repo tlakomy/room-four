@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const { scene, crest, pic, strokes, esc, box } = Scene;
-const P = window.Phone = { boot };
+const P = window.Phone = { boot, map: {}, clicks: [], pads: {}, extra: null };
 let app, lang = 'en', code = '', id, net = null, v = null, cur = 0, key = '', st = 'wait', sheet = false, solveAsk = false;
 const t = (k, ...a) => T(lang, k, ...a), tx = o => o[lang] || o.en, $ = (s, r) => (r || app).querySelector(s), $$ = (s, r) => [...(r || app).querySelectorAll(s)];
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
@@ -27,19 +27,19 @@ const big = (h, p, x) => `<div class="mid"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''
 const btn = (a, label, cls, d) => `<button class="btn ${cls || ''}" data-a="${a}"${d || ''}>${label}</button>`;
 function which() {
   if (!net) return SC.code; if (!v || st === 'nocode') return st === 'nocode' ? SC.nocode : SC.knock; if (!v.me.length) return SC.full;
-  if (v.pz) return SC.paused; if (v.ch === 'lobby') return SC.lobby; if (v.busy) return SC.look; const c = C();
-  if (c.got) return SC.book;
-  const f = { checkin: { cards: SC.card, word: SC.word, lens: SC.lens, look: SC.look1 }, room: { play: SC.room }, corridor: { learn: SC.learn, walk: SC.walk }, bath: { play: SC.bath }, kitchen: { ready: SC.kready, play: SC.kplay }, banquet: { play: SC.seats }, ink: { play: SC.ink }, final: { bill: SC.bill, shadows: SC.shadow, hunt: SC.hunt, who: SC.who, word: SC.say }, end: { page: SC.end } }[v.ch];
+  if (v.pz) return SC.paused; if (v.ch === 'lobby') return SC.lobby; if (v.ch === 'pick') return SC.pick; if (v.busy) return SC.look; const c = C();
+  if (c.got && v.s === 'r4') return SC.book;
+  const f = P.map[v.ch] || { checkin: { cards: SC.card, word: SC.word, lens: SC.lens, look: SC.look1 }, room: { play: SC.room }, corridor: { learn: SC.learn, walk: SC.walk }, bath: { play: SC.bath }, kitchen: { ready: SC.kready, play: SC.kplay }, banquet: { play: SC.seats }, ink: { play: SC.ink }, final: { bill: SC.bill, shadows: SC.shadow, hunt: SC.hunt, who: SC.who, word: SC.say }, end: { page: SC.end } }[v.ch];
   return (f && f[v.st]) || SC.look;
 }
 function render() {
-  const s = which(), c = v ? C() : {}, k = [s.id, me(), lang, sheet && v && v.h ? v.h.k + v.h.list.length : '', s.k ? s.k(c) : ''].join('|');
+  const s = which(), c = v ? C() : {}, th = 'isph s-' + (v ? v.s : 'pick'); if (document.body.className !== th) document.body.className = th; const k = [s.id, me(), lang, sheet && v && v.h ? v.h.k + v.h.list.length : '', s.k ? s.k(c) : ''].join('|');
   if (k !== key) { const same = key.split('|').slice(0, 2).join() === k.split('|').slice(0, 2).join(); key = k; if (!same) { for (const x in L) delete L[x]; solveAsk = false; } const y = $('.body') ? $('.body').scrollTop : 0; app.innerHTML = top(s) + `<div class="body ${s.cls || ''}">${s.h(c)}</div>` + sheetHtml(); if (same && $('.body')) $('.body').scrollTop = y; if (s.on) s.on(c); }
   if (s.u) s.u(c); const n = $('.conn'); if (n) n.hidden = !(net && v && st !== 'on');
 }
 function top(s) {
-  if (!v || !v.me.length || v.ch === 'lobby') return '<div class="conn" hidden></div>'; const r = v.ch !== 'checkin' || v.st === 'look' ? `<img src="img/${role() === 'L' ? 'lantern' : 'mirror'}.webp" alt="${t('lens_' + role())}">` : '';
-  return `<header class="${role()}">${r}<b>${nm(me())}</b>${solo() ? `<button data-a="swap" class="swap">${t('solo_t', ot())}</button>` : ''}<span></span>${v.h && !v.busy && !v.pz ? `<button data-a="sheet">${t('hint')}</button>` : ''}${v.ch !== 'end' && !v.pz ? `<button data-a="pause">${t('pause')}</button>` : ''}</header><div class="conn" hidden>${t('lost')}</div>`;
+  if (!v || !v.me.length || v.ch === 'lobby' || v.ch === 'pick') return '<div class="conn" hidden></div>'; const r = v.s !== 'r4' ? '' : v.ch !== 'checkin' || v.st === 'look' ? `<img src="img/${role() === 'L' ? 'lantern' : 'mirror'}.webp" alt="${t('lens_' + role())}">` : '';
+  return `<header class="${role()}">${r}<b>${nm(me())}</b>${solo() ? `<button data-a="swap" class="swap">${t('solo_t', ot())}</button>` : ''}<span></span>${v.h && !v.busy && !v.pz ? `<button data-a="sheet">${t('hint')}</button>` : ''}${P.extra ? P.extra(v) : ''}${!['end', 't_out', 'v_out'].includes(v.ch) && !v.pz ? `<button data-a="pause">${t('pause')}</button>` : ''}</header><div class="conn" hidden>${t('lost')}</div>`;
 }
 function sheetHtml() { if (!sheet || !v || !v.h) return ''; const h = v.h; return `<div class="sheet"><div><h2>${t('hints')}</h2>${h.list.map(x => `<p>${esc(x)}</p>`).join('')}${h.more ? btn('hint', t('hint_ask'), 'main') + `<small>${t('hint_cost')}</small>` : `<small>${t('hint_none')}</small>${btn('solve', t('solve'))}`}${btn('sheet', t('close'), 'quiet')}</div></div>`; }
 
@@ -61,13 +61,14 @@ function tapLens(e) {
 const cap = () => `<div class="cap"><p>${t('lens_how')}</p></div>`;
 
 const SC = {
-  code: { h: () => `<form class="mid" data-f="code"><p class="ck">四号室</p><h1>${t('code_h')}</h1><input class="codein" name="c" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="${t('code_h')}"><p class="err" role="alert"></p><button class="btn main">${t('code_go')}</button></form>` },
+  code: { h: () => `<form class="mid" data-f="code"><h1>${t('code_h')}</h1><input class="codein" name="c" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="${t('code_h')}"><p class="err" role="alert"></p><button class="btn main">${t('code_go')}</button></form>` },
   knock: { k: () => net.waited() > 9000, h: () => big(t('joining', code), net.waited() > 9000 ? t('slow') : '', btn('recode', t('recode'), 'quiet')) },
   nocode: { h: () => big(t('nocode', code), '', btn('recode', t('recode'), 'main')) },
   full: { k: () => JSON.stringify(v.p), h: () => big(t('full'), t('full2'), [0, 1].map(i => v.p[i] ? btn('take', t('take', nm(i)), '', ` data-i="${i}"`) : '').join('')) },
   paused: { h: () => big(t('paused'), '', btn('pause', t('resume'), 'main')) },
-  lobby: { k: () => v.p.map(x => !!x) + '' + v.me.length, h: () => big(t('lob_ph'), v.p[0] && v.p[1] ? '' : t('lob_need'), v.p[0] && v.p[1] ? btn('go', t('lob_go'), 'main') : btn('solo', t('solo'), 'quiet')) },
-  look: { h: () => `<div class="mid look"><p class="ck" aria-hidden="true">四</p><h1>${t('look')}</h1>${btn('skip', t('skip'), 'quiet')}</div>` },
+  lobby: { k: () => v.p.map(x => !!x) + '' + v.me.length, h: () => big(t('lob_ph'), v.p[0] && v.p[1] ? '' : t('lob_need'), v.p[0] && v.p[1] ? btn('go', t('lob_go'), 'main') : v.solo ? btn('solo', t('solo'), 'quiet') : '') },
+  pick: { h: () => big(t('all_pick'), '', ['r4', 'train', 'venice'].map(s => btn('night', t({ r4: 'title', train: 't_title', venice: 'v_title' }[s]), 'main', ` data-v="${s}"`)).join('')) },
+  look: { h: () => `<div class="mid look"><p class="ck" aria-hidden="true">${{ train: '●', venice: '½' }[v.s] || '四'}</p><h1>${t('look')}</h1>${btn('skip', t('skip'), 'quiet')}</div>` },
   book: { h: () => `<div class="mid"><p class="ck">${DATA.stampKanji[C().got]}</p><h1>${t('stamp_got', v.ns)}</h1><p>${t('stamp')[C().got]}</p>${btn('next', t('go'), 'main')}</div>` },
   card: {
     cls: 'scroll', k: c => c.done, h: c => {
@@ -110,6 +111,9 @@ const SC = {
   end: { cls: 'scroll', k: () => '', h: () => `<div class="mid"><canvas class="keep" width="1080" height="1440"></canvas>${btn('save', t('end_save'), 'main')}${btn('again', t('end_again'), 'quiet')}</div>`, on: c => keepsake(c) },
 };
 for (const k in SC) SC[k].id = k;
+// The other nights bring their own screens: map is chapter -> state -> screen.
+P.add = o => { for (const k in o.screens) { SC[k] = o.screens[k]; SC[k].id = k; } for (const ch in o.map) P.map[ch] = Object.fromEntries(Object.entries(o.map[ch]).map(([st, k]) => [st, SC[k]])); if (o.click) P.clicks.push(o.click); Object.assign(P.pads, o.pads || {}); if (o.extra) P.extra = o.extra; };
+P.kit = { t, tx, $, $$, buzz, big, btn, act, live, L, C, nm, ot, me, get v() { return v; }, get lang() { return lang; }, render(f) { if (f) key = ''; render(); }, savePic: (cv, name) => savePic(cv, name), load: s => load(s) };
 function kit(c) {
   const dk = c.dark ? (c.side === 0 ? ' dark' : ' mirrored') : '';
   return `<div class="kit${dk}">${DATA.kitchen[c.w].filter(k => k.side === c.side).map(k => `<div class="kc ${k.t} ${k.gong ? 'gong' : ''}" data-id="${k.id}">${k.t === 'd' ? `<b class="lb">${tx(k.n)}</b><div class="seg">${[0, 1, 2, 3].map(n => `<button data-a="set" data-v="${n}" aria-label="${tx(k.n)} ${n}"><span class="lb">${n}</span></button>`).join('')}</div>` : k.t === 's' ? `<button data-a="flip" class="sw"><b class="lb">${tx(k.n)}</b><span class="state lb"></span></button>` : `<button data-a="set" class="hit"><b class="lb">${tx(k.n)}</b></button>`}</div>`).join('')}</div>`;
@@ -123,20 +127,21 @@ const pt = (e, r) => [Math.round((e.clientX - r.left) / r.width * 1000) / 10, Ma
 /* ---------- fingers ---------- */
 let D = null;
 function down(e) {
-  if (e.target.closest('button,input')) return; const l = e.target.closest('.lens'), pad = e.target.closest('.pad'), bow = e.target.closest('.bowpad'), tr = e.target.closest('.track');
+  if (e.target.closest('button:not([data-pad]),input')) return; const l = e.target.closest('.lens'), pad = e.target.closest('.pad'), bow = e.target.closest('.bowpad'), tr = e.target.closest('.track');
+  const cp = e.target.closest('[data-pad]'); if (cp && P.pads[cp.dataset.pad]) { D = { k: 'pad2', id: e.pointerId, h: P.pads[cp.dataset.pad], e: cp }; D.h.down && D.h.down(e, cp, D); return; }
   if (l) D = { k: 'lens', id: e.pointerId, x: e.clientX, y: e.clientY, x0: L.x, y0: L.y, far: 0 };
   else if (pad) { const r = pad.getBoundingClientRect(); D = { k: 'pad', id: e.pointerId, r }; L.ink = L.ink || []; L.ink.push([pt(e, r)]); }
   else if (bow) D = { k: 'bow', id: e.pointerId, y: e.clientY, h: bow.clientHeight * .5 };
   else if (tr) D = { k: 'track', id: e.pointerId, x: e.clientX, y: e.clientY, x0: L.hx, y0: L.hy };
 }
 function move(e) {
-  if (!D || e.pointerId !== D.id) return; if (e.cancelable) e.preventDefault(); const dx = e.clientX - (D.x || 0), dy = e.clientY - (D.y || 0);
+  if (!D || e.pointerId !== D.id) return; if (e.cancelable) e.preventDefault(); if (D.k === 'pad2') { if (D.h.move) D.h.move(e, D.e, D); return; } const dx = e.clientX - (D.x || 0), dy = e.clientY - (D.y || 0);
   if (D.k === 'lens') { D.far = Math.max(D.far, Math.hypot(dx, dy)); L.x = D.x0 - dx / L.w * 100 * (role() === 'M' ? -1 : 1); L.y = D.y0 - dy / (L.w * .5625) * 100; place(); send(); }
   if (D.k === 'pad') { const s = L.ink[L.ink.length - 1]; if (!s) return; const p = pt(e, D.r), q = s[s.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.6) return; s.push(p); paint(); sendInk(C()); }
   if (D.k === 'bow') { L.b = Math.max(0, Math.min(1, dy / D.h)); bowTo(L.b); }
   if (D.k === 'track') { const f = 100 / innerWidth * 1.15; L.hx = Math.max(3, Math.min(97, D.x0 + dx * f)); L.hy = Math.max(12, Math.min(88, D.y0 + dy * f * 1.78)); live({ x: +L.hx.toFixed(1), y: +L.hy.toFixed(1) }); }
 }
-function up(e) { if (!D || e.pointerId !== D.id) return; const d = D; D = null; if (d.k === 'lens' && d.far < 9) tapLens(e); if (d.k === 'bow') bowTo(0); if (d.k === 'pad') sendInk(C()); }
+function up(e) { if (!D || e.pointerId !== D.id) return; const d = D; D = null; if (d.k === 'pad2') { if (d.h.up) d.h.up(e, d.e, d); return; } if (d.k === 'lens' && d.far < 9) tapLens(e); if (d.k === 'bow') bowTo(0); if (d.k === 'pad') sendInk(C()); }
 function bowTo(b) { const m = $('.bowpad .torso'); if (m) m.style.transform = `rotate(${b * 88}deg)`; if (b > .82 !== L.deep) { L.deep = b > .82; if (L.deep) buzz(40); } live({ bow: +b.toFixed(2) }); }
 
 /* ---------- taps ---------- */
@@ -144,6 +149,7 @@ function onClick(e) {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, x = b.dataset.v, c = v ? C() : {}; buzz(12);
   if (a === 'recode') { if (net) net.leave(); net = null; v = null; try { history.replaceState(null, '', location.pathname + location.search); } catch {} return render(); }
   if (a === 'swap') { cur = 1 - me(); sheet = false; return render(); } if (a === 'sheet') { sheet = !sheet; solveAsk = false; key = ''; const keep = { ...L }; render(); Object.assign(L, { x: keep.x, y: keep.y, g: keep.g }); if (L.lens) place(); paint(); return; }
+  if (a === 'night') return act({ k: 'night', s: x }); for (const h of P.clicks) if (h(a, x, b, c)) return;
   if (a === 'hint') return act({ k: 'hint', at: v.h.list.length }); if (a === 'solve') { if (!solveAsk) { solveAsk = true; b.textContent = t('solve2'); return; } sheet = false; act({ k: 'solve', h: v.h.k }); return render(); }
   if (a === 'take') return act({ k: 'take', i: +b.dataset.i }); if (['solo', 'go', 'pause', 'skip', 'next', 'wordno', 'wordok', 'told', 'pull', 'ok', 'ready', 'serve', 'again'].includes(a)) return act({ k: a });
   const f = P.form && P.form[me()];
@@ -181,6 +187,7 @@ async function keepsake(c) {
   const ks = [...DATA.order.map(k => DATA.stampKanji[k]), '釜'], tilt = [-4, 3, -2, 5, -3, 2, 6]; ks.forEach((k, i) => { g.save(); g.translate(150 + i * 130, 1240); g.rotate(tilt[i] * Math.PI / 180); g.fillStyle = '#b02a30'; g.fillRect(-50, -50, 100, 100); g.fillStyle = '#e6e3d6'; g.font = '74px Kanji, serif'; g.fillText(k, 0, 27); g.restore(); });
   g.fillStyle = '#1b2b48'; g.font = '56px Kanji, serif'; g.fillText('四号室', W / 2, 1385); L.cv = cv;
 }
-async function saveKeep() { const cv = $('.keep'); cv.toBlob(async b => { const f = new File([b], 'room-four.png', { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'room-four.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'); }
+const saveKeep = () => savePic($('.keep'), 'room-four.png');
+async function savePic(cv, name) { cv.toBlob(async b => { const f = new File([b], name, { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, 'image/png'); }
 Object.defineProperty(P, 'v', { get: () => v });
 })();
