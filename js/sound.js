@@ -24,7 +24,7 @@ async function music(name, loop) {
   S.want = name; if (!S.ac) return; if (S.curName === name) return; S.curName = name;
   const old = S.cur; S.cur = null; if (old) { ramp(old.g, 0, 1.6); setTimeout(() => { try { old.n.stop(); } catch {} }, 1800); }
   if (!name) return;
-  try { const b = await load(url.m(name), false); if (S.curName !== name) return; S.cur = src(b, S.mus, loop !== false, 0); log('start', 'music', name, b.duration); ramp(S.cur.g, 1, 1.8); } catch { if (S.curName === name) S.curName = null; }
+  try { const b = await load(url.m(name), false); if (S.curName !== name) return; S.cur = src(b, S.mus, loop !== false, 0); S.at = S.ac.currentTime; log('start', 'music', name, b.duration); ramp(S.cur.g, 1, 1.8); } catch { if (S.curName === name) S.curName = null; }
 }
 // An effect that took over a second to load is dropped rather than played late.
 async function fx(name, gain) { if (!S.ac) return null; const at = performance.now(); try { const b = await load(url.s(name)); if (performance.now() - at > 1200 && !/^film_/.test(name)) return null; const h = src(b, S.fx, false, gain); log('start', 'fx', name, b.duration); h.n.onended = () => log('end', 'fx', name); return { stop() { ramp(h.g, 0, .25); setTimeout(() => { try { h.n.stop(); } catch {} }, 300); } }; } catch { return null; } }
@@ -50,5 +50,6 @@ function say(lang, id, ms, onStart) {
 function stopVo() { const d = S.voDone; S.voDone = null; if (S.vo) log('cut', 'vo', ''); if (d) d(); }
 function pause(on) { if (S.ac) { try { on ? S.ac.suspend() : S.ac.resume(); } catch {} } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ac && S.ac.state !== 'running' && !S.held) S.ac.resume().catch(() => {}); });
-window.Snd = { start, music, fx, tone, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, get ok() { return !!S.ac && S.ac.state === 'running'; } };
+window.Snd = { start, music, fx, tone, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, // seconds since the current piece of music began, or null when nothing plays
+  get mtime() { return S.ac && S.cur && S.ac.state === 'running' ? S.ac.currentTime - S.at : null; }, get ok() { return !!S.ac && S.ac.state === 'running'; } };
 })();
