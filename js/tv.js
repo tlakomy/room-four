@@ -6,8 +6,8 @@ const Q = new URLSearchParams(location.search), LITE = Q.get('fx') === 'lite', F
 const SAVE = 'r4.save', $ = (s, r) => (r || document).querySelector(s);
 const TV = window.TV = { boot, run: 0 };
 let G, net, el = {}, live = [{}, {}], last = 0, timers = [];
-const EDGE = ['pick', 'lobby', 'end', 't_out', 'v_out'];
-// One entry per night. The other two register themselves with TV.add (train.js, venice.js).
+const EDGE = ['pick', 'lobby', 'end', 't_out', 'v_out', 'b_out', 'c_out'];
+// One entry per night. The others register themselves with TV.add (train.js, venice.js, bunny.js, castle.js).
 const NIGHT = TV.nights = { r4: { id: 'r4', title: 'title', tag: 'tag_r4', note: 'lob_note', bg: 'inn', mark: '四号室', first: 'checkin', line: 'in_1', order: DATA.order, quips: ['hint1', 'hint2'], solo: 1, music: 'theme', amb: 'wind' } };
 const N = () => NIGHT[G.s] || NIGHT.r4;
 const fresh = (lang, s) => ({ s: s || 'r4', x: {}, lang, ch: 'lobby', st: '', p: [null, null], L: 0, word: '', stamps: [], hints: {}, n: { hints: 0, chest: 0, loops: 0, crock: 0, ink: 0, skips: 0 }, ms: 0, c: {}, busy: 0, pz: false });
@@ -140,7 +140,7 @@ function lobby() {
   <div class="lj"><div class="qr">${qr}</div><div><p>${t('lob_1')}</p><p>${t('lob_2', `<b>${url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</b>`)}</p><p class="code">${st === 'on' ? net.code.split('').map(c => `<i>${c}</i>`).join('') : `<span>${t(st === 'off' ? 'net_off' : 'net_wait')}</span>`}</p></div></div>
   <div class="lg">${[0, 1].map(i => `<div class="guest ${G.p[i] ? 'on' : ''}"><b>${G.p[i] ? t('lob_ready') : t('lob_wait')}</b><span>${G.p[i] ? esc(G.p[i].name || t('guest', i + 1)) : ''}</span></div>`).join('')}</div></div>`);
 }
-// Three nights to choose from: with the TV's remote or keyboard, or on a phone that is already in.
+// The nights to choose from: with the TV's remote or keyboard, or on a phone that is already in.
 function pick() {
   G = { ...fresh(G.lang), p: G.p, ch: 'pick' }; TV.run++; quipN++; Snd.stopVo(); el.sub.hidden = true; filmOff(); put(''); rings(false); document.body.className = 'istv s-pick'; setBg('inn');
   hud(`<div class="nights"><h1>${t('all')}</h1><p>${t('all_pick')}</p><div>${Object.values(NIGHT).map(n => `<button data-a="night" data-s="${n.id}" class="night n-${n.id}"><img src="img/${n.bg}.webp" alt=""><span><b>${t(n.title)}</b><i>${t(n.tag)}</i></span></button>`).join('')}</div></div>`);
@@ -170,7 +170,7 @@ function boot(app, lang) {
   menu('new');
 }
 // Test helper: ?ch=bath jumps there once two phones are in.
-TV.jump = (ch, seed) => { G.s = /^t_/.test(ch) ? 'train' : /^v_/.test(ch) ? 'venice' : 'r4'; theme(); G.p[0] = { a: [0, 1, 2, 3, 0], crest: 'crane', ...G.p[0], name: (G.p[0] || {}).name || 'Ania' }; G.p[1] = { a: [1, 2, 3, 0, 1], crest: 'wave', ...G.p[1], name: (G.p[1] || {}).name || 'Tomek' }; G.word = G.word || 'Pierożek'; Object.assign(G, seed || {}); return go(ch); };
+TV.jump = (ch, seed) => { G.s = { t: 'train', v: 'venice', b: 'bunny', c: 'castle' }[/^[tvbc]_/.test(ch) ? ch[0] : ''] || 'r4'; theme(); G.p[0] = { a: [0, 1, 2, 3, 0], crest: 'crane', ...G.p[0], name: (G.p[0] || {}).name || 'Ania' }; G.p[1] = { a: [1, 2, 3, 0, 1], crest: 'wave', ...G.p[1], name: (G.p[1] || {}).name || 'Tomek' }; G.word = G.word || 'Pierożek'; Object.assign(G, seed || {}); return go(ch); };
 Object.defineProperty(TV, 'G', { get: () => G }); Object.defineProperty(TV, 'live', { get: () => live });
 
 /* ====================================================================== rooms ====================================================================== */
@@ -184,6 +184,7 @@ TV.kit = { $, T: t, tx, nm, cid, other, both, rnd, shuffle, wait, setBg, hud, pu
   // a remark when nobody has touched a phone for a while; each is said once a night
   idle(night, lines, not) { setInterval(() => { if (!G || G.s !== night || G.st !== 'play' || G.busy || G.pz || not.includes(G.ch) || !el.sub.hidden || performance.now() - (TV.last || 0) < 80000) return; const k = G.x.idle || 0; if (k >= lines.length) return; G.x.idle = k + 1; TV.last = performance.now(); quip(lines[k]); }, 1000); } };
 TV.add = (n, chapters) => { NIGHT[n.id] = n; Object.assign(CH, chapters); };
+TV.CH = CH;
 const spotsFor = (name, i) => DATA.spots[name][role(i)];
 
 /* ---------- check-in ---------- */

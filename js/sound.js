@@ -30,6 +30,8 @@ async function music(name, loop) {
 async function fx(name, gain) { if (!S.ac) return null; const at = performance.now(); try { const b = await load(url.s(name)); if (performance.now() - at > 1200 && !/^film_/.test(name)) return null; const h = src(b, S.fx, false, gain); log('start', 'fx', name, b.duration); h.n.onended = () => log('end', 'fx', name); return { stop() { ramp(h.g, 0, .25); setTimeout(() => { try { h.n.stop(); } catch {} }, 300); } }; } catch { return null; } }
 async function amb(name) { if (S.amb) { const a = S.amb; S.amb = null; ramp(a.g, 0, 1); setTimeout(() => { try { a.n.stop(); } catch {} }, 1100); } S.ambName = name; if (!name || !S.ac) return; try { const b = await load(url.s(name)); if (S.ambName === name && !S.amb) S.amb = src(b, S.fx, true, .7); } catch {} }
 // Speaks a line; resolves when it ends (or after ms if there is no sound).
+// a small music-box note, for the glow-worms
+function tone(f, gain) { if (!S.ac) return; const at = S.ac.currentTime; for (const [m, v] of [[1, .5], [2, .2], [4, .07]]) { const o = S.ac.createOscillator(), g = S.ac.createGain(); o.frequency.value = f * m; o.type = 'sine'; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v * (gain || 1), at + .012); g.gain.exponentialRampToValueAtTime(.0005, at + 1.1 / m + .25); o.connect(g); g.connect(S.fx); o.start(at); o.stop(at + 1.6); } }
 const vkey = (l, id) => `audio/vo/${l}/${id}.mp3`, voices = [];
 function voice(l, id) { const k = vkey(l, id); if (!S.buf.has(k)) { voices.push(k); while (voices.length > 14) S.buf.delete(voices.shift()); } return load(k); }
 function say(lang, id, ms, onStart) {
@@ -48,5 +50,5 @@ function say(lang, id, ms, onStart) {
 function stopVo() { const d = S.voDone; S.voDone = null; if (S.vo) log('cut', 'vo', ''); if (d) d(); }
 function pause(on) { if (S.ac) { try { on ? S.ac.suspend() : S.ac.resume(); } catch {} } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ac && S.ac.state !== 'running' && !S.held) S.ac.resume().catch(() => {}); });
-window.Snd = { start, music, fx, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, get ok() { return !!S.ac && S.ac.state === 'running'; } };
+window.Snd = { start, music, fx, tone, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, get ok() { return !!S.ac && S.ac.state === 'running'; } };
 })();
