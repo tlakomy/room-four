@@ -28,6 +28,12 @@ async function music(name, loop) {
 }
 // An effect that took over a second to load is dropped rather than played late.
 async function fx(name, gain) { if (!S.ac) return null; const at = performance.now(); try { const b = await load(url.s(name)); if (performance.now() - at > 1200 && !/^film_/.test(name)) return null; const h = src(b, S.fx, false, gain); log('start', 'fx', name, b.duration); h.n.onended = () => log('end', 'fx', name); return { stop() { ramp(h.g, 0, .25); setTimeout(() => { try { h.n.stop(); } catch {} }, 300); } }; } catch { return null; } }
+// A film soundtrack, a line, or a voice recorded on a phone ({ d }), from a given second. pos() says where it is.
+async function clip(u, o = {}) {
+  if (!S.ac) return null; let b; try { b = typeof u === 'string' ? await load(url.s(u), o.keep) : Ear.unpack(S.ac, u.d); } catch { return null; } const from = (typeof o.from === 'function' ? o.from() : o.from) || 0; if (from == null || from >= b.duration || (o.stale && o.stale())) return null;
+  const n = S.ac.createBufferSource(), g = S.ac.createGain(), at = S.ac.currentTime + .02; n.buffer = b; g.gain.value = o.gain == null ? 1 : o.gain; n.connect(g); g.connect(S.v); n.start(at, Math.max(0, from)); let ok; const end = new Promise(r => { ok = r; }), t = setInterval(() => { if (!S.held && S.ac.currentTime > at + b.duration - from + .5) fin(); }, 300), fin = () => { clearInterval(t); ok(); };
+  n.onended = fin; log('start', 'clip', typeof u === 'string' ? u : 'voice', b.duration); return { dur: b.duration, end, pos: () => S.ac.currentTime - at + from, stop() { try { g.gain.setTargetAtTime(0, S.ac.currentTime, .05); n.stop(S.ac.currentTime + .25); } catch {} fin(); } };
+}
 async function amb(name) { if (S.amb) { const a = S.amb; S.amb = null; ramp(a.g, 0, 1); setTimeout(() => { try { a.n.stop(); } catch {} }, 1100); } S.ambName = name; if (!name || !S.ac) return; try { const b = await load(url.s(name)); if (S.ambName === name && !S.amb) S.amb = src(b, S.fx, true, .7); } catch {} }
 // Speaks a line; resolves when it ends (or after ms if there is no sound).
 // a small music-box note, for the glow-worms
@@ -50,6 +56,6 @@ function say(lang, id, ms, onStart) {
 function stopVo() { const d = S.voDone; S.voDone = null; if (S.vo) log('cut', 'vo', ''); if (d) d(); }
 function pause(on) { if (S.ac) { try { on ? S.ac.suspend() : S.ac.resume(); } catch {} } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ac && S.ac.state !== 'running' && !S.held) S.ac.resume().catch(() => {}); });
-window.Snd = { start, music, fx, tone, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, // seconds since the current piece of music began, or null when nothing plays
+window.Snd = { start, music, fx, clip, tone, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, // seconds since the current piece of music began, or null when nothing plays
   get mtime() { return S.ac && S.cur && S.ac.state === 'running' ? S.ac.currentTime - S.at : null; }, get ok() { return !!S.ac && S.ac.state === 'running'; } };
 })();

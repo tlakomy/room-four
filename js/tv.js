@@ -6,7 +6,7 @@ const Q = new URLSearchParams(location.search), LITE = Q.get('fx') === 'lite', F
 const SAVE = 'r4.save', $ = (s, r) => (r || document).querySelector(s);
 const TV = window.TV = { boot, run: 0 };
 let G, net, el = {}, live = [{}, {}], last = 0, timers = [];
-const EDGE = ['pick', 'lobby', 'end', 't_out', 'v_out', 'b_out', 'c_out', 'w_out', 'q_out'];
+const EDGE = ['pick', 'lobby', 'end', 't_out', 'v_out', 'b_out', 'c_out', 'w_out', 'q_out', 'f_out'];
 // One entry per night. The others register themselves with TV.add (train.js, venice.js, bunny.js, castle.js).
 const NIGHT = TV.nights = { r4: { id: 'r4', title: 'title', tag: 'tag_r4', note: 'lob_note', bg: 'inn', mark: '四号室', first: 'checkin', line: 'in_1', order: DATA.order, quips: ['hint1', 'hint2'], solo: 1, music: 'theme', amb: 'wind' } };
 const N = () => NIGHT[G.s] || NIGHT.r4;
@@ -170,7 +170,7 @@ function boot(app, lang) {
   menu('new');
 }
 // Test helper: ?ch=bath jumps there once two phones are in.
-TV.jump = (ch, seed) => { G.s = { t: 'train', v: 'venice', b: 'bunny', c: 'castle', w: 'stage', q: 'taco' }[/^[tvbcwq]_/.test(ch) ? ch[0] : ''] || 'r4'; theme(); G.p[0] = { a: [0, 1, 2, 3, 0], crest: 'crane', ...G.p[0], name: (G.p[0] || {}).name || 'Ania' }; G.p[1] = { a: [1, 2, 3, 0, 1], crest: 'wave', ...G.p[1], name: (G.p[1] || {}).name || 'Tomek' }; G.word = G.word || 'Pierożek'; Object.assign(G, seed || {}); return go(ch); };
+TV.jump = (ch, seed) => { G.s = { t: 'train', v: 'venice', b: 'bunny', c: 'castle', w: 'stage', q: 'taco', f: 'film' }[/^[tvbcwqf]_/.test(ch) ? ch[0] : ''] || 'r4'; theme(); G.p[0] = { a: [0, 1, 2, 3, 0], crest: 'crane', ...G.p[0], name: (G.p[0] || {}).name || 'Ania' }; G.p[1] = { a: [1, 2, 3, 0, 1], crest: 'wave', ...G.p[1], name: (G.p[1] || {}).name || 'Tomek' }; G.word = G.word || 'Pierożek'; Object.assign(G, seed || {}); return go(ch); };
 Object.defineProperty(TV, 'G', { get: () => G }); Object.defineProperty(TV, 'live', { get: () => live });
 
 /* ====================================================================== rooms ====================================================================== */

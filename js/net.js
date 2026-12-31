@@ -67,7 +67,7 @@ function host(keepCode, cb) {
   function recv(m, via, send) {
     if (!m || typeof m !== 'object' || m.t !== 'h' || typeof m.id !== 'string' || !m.id) return;
     const id = m.id.slice(0, 24), c = get(id), fresh = Date.now() - c.seen > 8000;
-    c.seen = Date.now();
+    c.seen = Date.now(); if (typeof m.c === 'number') { c.echo = m.c; c.eat = c.seen; }
     if (via === 'p2p' || c.via !== 'p2p' || Date.now() - (c.direct || 0) > 5000) { c.send = send; c.via = via; }
     if (via === 'p2p') c.direct = Date.now();
     if (fresh) cb.join(id);
@@ -75,7 +75,7 @@ function host(keepCode, cb) {
     if (m.l && typeof m.l === 'object' && !(m.ln < c.ln)) { c.ln = m.ln; cb.live(id, m.l); }
     if ((m.a && m.a.length) || fresh || m.q) flush(c);
   }
-  function flush(c) { if (c.state) c.send({ t: 's', g: c.state, ack: c.last }); }
+  function flush(c) { if (c.state) { const w = Date.now(); c.send({ t: 's', g: c.state, ack: c.last, e: c.echo, w, d: w - (c.eat || w) }); } }
   if (LOCAL) {
     const bc = new BroadcastChannel('roomfour');
     bc.onmessage = e => { const m = e.data; if (m.to === 'tv' && m.code === H.code) recv(m.m, 'p2p', s => bc.postMessage({ to: m.m.id, m: JSON.parse(J(s)) })); };
@@ -119,11 +119,14 @@ function host(keepCode, cb) {
 // cb.state(g), cb.change()
 function join(code, id, cb) {
   const C = { st: 'wait', q: [], n: 0, l: null, ln: 0, seen: 0, dirty: false, direct: 0 }, outs = {}, t0 = Date.now(); let gone = false;
-  const pack = () => ({ t: 'h', id, a: C.q.slice(0, 40), l: C.l, ln: C.ln });
+  const pack = () => ({ t: 'h', id, a: C.q.slice(0, 40), l: C.l, ln: C.ln, c: Date.now() });
+  // the difference between the TV's clock and this one, from the quickest answers of the last minute
+  const clock = []; let off = 0;
+  function tick(m) { const now = Date.now(), rtt = now - m.e - (m.d || 0); if (!(rtt >= 0 && rtt < 5000)) return; clock.push({ at: now, rtt, off: m.w + rtt / 2 - now }); while (clock.length > 40 || (clock.length > 1 && now - clock[0].at > 60000)) clock.shift(); off = clock.reduce((b, x) => (x.rtt < b.rtt ? x : b)).off; }
   const best = () => (Date.now() - C.direct < 5000 && outs.p2p) || outs.relay || outs.p2p;
   function got(m, via) {
     if (!m || m.t !== 's') return;
-    C.seen = Date.now(); if (via === 'p2p') C.direct = Date.now();
+    C.seen = Date.now(); if (via === 'p2p') C.direct = Date.now(); if (typeof m.e === 'number' && typeof m.w === 'number') tick(m);
     if (m.ack) C.q = C.q.filter(a => a.n > m.ack);
     if (C.st !== 'on') { C.st = 'on'; cb.change(); }
     cb.state(m.g);
@@ -162,7 +165,7 @@ function join(code, id, cb) {
   const beat = setInterval(() => { if (gone) return; if (C.st === 'on' && Date.now() - C.seen > 9000) { C.st = 'wait'; cb.change(); } push(); }, 1500);
   let lt = 0, lp = 0; if (LOCAL) setTimeout(push, 60);
   return {
-    status: () => C.st, waited: () => Date.now() - t0,
+    status: () => C.st, waited: () => Date.now() - t0, tvNow: () => Date.now() + off, synced: () => clock.length, ask() { const f = best(); if (f) f({ ...pack(), q: 1 }); },
     act(a) { a.n = C.n = Math.max(C.n + 1, Date.now()); C.q.push(a); push(); },
     live(l) { C.l = l; C.ln++; const gap = Date.now() - C.direct < 5000 ? 45 : 110; clearTimeout(lt); const w = Math.max(0, lp + gap - Date.now()); lt = setTimeout(() => { lp = Date.now(); push(); }, w); },
     leave() { gone = true; clearInterval(beat); C.close && C.close(); }

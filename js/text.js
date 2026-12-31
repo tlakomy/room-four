@@ -1,7 +1,7 @@
 // Every on-screen text that is not spoken, in both languages. T(lang, key, ...args)
 window.TEXT = {
 en: {
- all: 'Seven Nights for Two', all_tag: 'Escape rooms for two people, one TV and two phones.', all_pick: 'Which night is it?', sofar: 'Solved so far',
+ all: 'Eight Nights for Two', all_tag: 'Escape rooms for two people, one TV and two phones.', all_pick: 'Which night is it?', sofar: 'Solved so far',
  title: 'Room Four', tag_r4: 'A Japanese inn with a room it should not have.', another: 'Another night',
  im_tv: 'This is the TV', im_tv2: 'The big screen for both of you', im_ph: 'This is my phone', im_ph2: 'Join with the code on the TV',
  lang: 'Language', start_tv: 'Open the inn', cont: 'Continue last night', cont2: 'Start again',
@@ -41,7 +41,7 @@ en: {
  stamp_got: 'Stamp {0} of 6', go: 'Continue',
 },
 pl: {
- all: 'Siedem nocy dla dwojga', all_tag: 'Escape roomy dla dwóch osób, na jeden telewizor i dwa telefony.', all_pick: 'Którą noc wybieracie?', sofar: 'Rozwiązane',
+ all: 'Osiem nocy dla dwojga', all_tag: 'Escape roomy dla dwóch osób, na jeden telewizor i dwa telefony.', all_pick: 'Którą noc wybieracie?', sofar: 'Rozwiązane',
  title: 'Pokój numer cztery', tag_r4: 'Japońska gospoda i pokój, którego nie powinno być.', another: 'Inna noc',
  im_tv: 'To jest telewizor', im_tv2: 'Duży ekran dla was obojga', im_ph: 'To mój telefon', im_ph2: 'Dołącz kodem z telewizora',
  lang: 'Język', start_tv: 'Otwórz gospodę', cont: 'Wróć do wczorajszej nocy', cont2: 'Zacznij od nowa',

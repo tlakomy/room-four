@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const { scene, crest, pic, strokes, esc, box } = Scene;
-const P = window.Phone = { boot, map: {}, clicks: [], pads: {}, extras: [] };
+const P = window.Phone = { boot, map: {}, clicks: [], pads: {}, extras: [], tvNow: () => (net ? net.tvNow() : Date.now()) };
 let app, lang = 'en', code = '', id, net = null, v = null, cur = 0, key = '', st = 'wait', sheet = false, solveAsk = false;
 const t = (k, ...a) => T(lang, k, ...a), tx = o => o[lang] || o.en, $ = (s, r) => (r || app).querySelector(s), $$ = (s, r) => [...(r || app).querySelectorAll(s)];
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
@@ -20,7 +20,7 @@ function boot(root, lg, c) {
   if (c) connect(c); else render();
   setInterval(() => { if (st !== 'on') render(); }, 1000);
 }
-function connect(c) { code = c; try { history.replaceState(null, '', '#' + c); } catch {} st = 'wait'; v = null; net = Net.join(c, id, { state(g) { if (!v || v.ch !== g.ch) Scene.ahead(g.ch === 'lobby' ? 'checkin' : g.ch, true); v = g; if (g.lang !== lang) { lang = g.lang; document.documentElement.lang = lang; } if (g.v && g.v !== VERSION && !sessionStorage.getItem('r4.re')) { try { sessionStorage.setItem('r4.re', '1'); } catch {} location.reload(); return; } render(); }, change() { st = net.status(); render(); } }); render(); }
+function connect(c) { code = c; try { history.replaceState(null, '', '#' + c); } catch {} st = 'wait'; v = null; net = Net.join(c, id, { state(g) { if (!v || v.ch !== g.ch) Scene.ahead(g.ch === 'lobby' ? 'checkin' : g.ch, true); v = g; if (g.lang !== lang) { lang = g.lang; document.documentElement.lang = lang; } if (g.v && g.v !== VERSION && !sessionStorage.getItem('r4.re')) { try { sessionStorage.setItem('r4.re', '1'); } catch {} location.reload(); return; } render(); if (P.watch) P.watch(v, me()); }, change() { st = net.status(); render(); } }); render(); }
 
 /* ---------- screens: k() decides when to rebuild, h() builds, u() patches ---------- */
 const big = (h, p, x) => `<div class="mid"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}${x || ''}</div>`;
@@ -39,7 +39,7 @@ function render() {
 }
 function top(s) {
   if (!v || !v.me.length || v.ch === 'lobby' || v.ch === 'pick') return '<div class="conn" hidden></div>'; const r = v.s !== 'r4' ? '' : v.ch !== 'checkin' || v.st === 'look' ? `<img src="img/${role() === 'L' ? 'lantern' : 'mirror'}.webp" alt="${t('lens_' + role())}">` : '';
-  return `<header class="${role()}">${r}<b>${nm(me())}</b>${solo() ? `<button data-a="swap" class="swap">${t('solo_t', ot())}</button>` : ''}<span></span>${v.h && !v.busy && !v.pz ? `<button data-a="sheet">${t('hint')}</button>` : ''}${P.extras.map(f => f(v)).join('')}${!['end', 't_out', 'v_out', 'b_out', 'c_out', 'w_out', 'q_out'].includes(v.ch) && !v.pz ? `<button data-a="pause">${t('pause')}</button>` : ''}</header><div class="conn" hidden>${t('lost')}</div>`;
+  return `<header class="${role()}">${r}<b>${nm(me())}</b>${solo() ? `<button data-a="swap" class="swap">${t('solo_t', ot())}</button>` : ''}<span></span>${v.h && !v.busy && !v.pz ? `<button data-a="sheet">${t('hint')}</button>` : ''}${P.extras.map(f => f(v)).join('')}${!['end', 't_out', 'v_out', 'b_out', 'c_out', 'w_out', 'q_out', 'f_out'].includes(v.ch) && !v.pz ? `<button data-a="pause">${t('pause')}</button>` : ''}</header><div class="conn" hidden>${t('lost')}</div>`;
 }
 function sheetHtml() { if (!sheet || !v || !v.h) return ''; const h = v.h; return `<div class="sheet"><div><h2>${t('hints')}</h2>${h.list.map(x => `<p>${esc(x)}</p>`).join('')}${h.more ? btn('hint', t('hint_ask'), 'main') + `<small>${t('hint_cost')}</small>` : `<small>${t('hint_none')}</small>${btn('solve', t('solve'))}`}${btn('sheet', t('close'), 'quiet')}</div></div>`; }
 
@@ -68,7 +68,7 @@ const SC = {
   paused: { h: () => big(t('paused'), '', btn('pause', t('resume'), 'main')) },
   lobby: { k: () => v.p.map(x => !!x) + '' + v.me.length, h: () => big(t('lob_ph'), v.p[0] && v.p[1] ? '' : t('lob_need'), v.p[0] && v.p[1] ? btn('go', t('lob_go'), 'main') : v.solo ? btn('solo', t('solo'), 'quiet') : '') },
   pick: { h: () => big(t('all_pick'), '', Object.values(TV.nights).map(n => btn('night', t(n.title), 'main', ` data-v="${n.id}"`)).join('')) },
-  look: { h: () => `<div class="mid look"><p class="ck" aria-hidden="true">${{ train: '●', venice: '½', bunny: '♥', castle: '✶', stage: '★', taco: '1986' }[v.s] || '四'}</p><h1>${t('look')}</h1>${btn('skip', t('skip'), 'quiet')}</div>` },
+  look: { h: () => `<div class="mid look"><p class="ck" aria-hidden="true">${{ train: '●', venice: '½', bunny: '♥', castle: '✶', stage: '★', taco: '1986', film: '◉' }[v.s] || '四'}</p><h1>${t('look')}</h1>${btn('skip', t('skip'), 'quiet')}</div>` },
   book: { h: () => `<div class="mid"><p class="ck">${DATA.stampKanji[C().got]}</p><h1>${t('stamp_got', v.ns)}</h1><p>${t('stamp')[C().got]}</p>${btn('next', t('go'), 'main')}</div>` },
   card: {
     cls: 'scroll', k: c => c.done, h: c => {
