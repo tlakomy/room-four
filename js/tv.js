@@ -6,7 +6,7 @@ const Q = new URLSearchParams(location.search), LITE = Q.get('fx') === 'lite', F
 const SAVE = 'r4.save', $ = (s, r) => (r || document).querySelector(s);
 const TV = window.TV = { boot, run: 0 };
 let G, net, el = {}, live = [{}, {}], last = 0, timers = [];
-const EDGE = ['pick', 'lobby', 'end', 't_out', 'v_out', 'b_out', 'c_out', 'w_out', 'q_out', 'f_out'];
+const EDGE = ['pick', 'lobby', 'end', 't_out', 'v_out', 'b_out', 'c_out', 'w_out', 'q_out', 'f_out', 'n_out'];
 // One entry per night. The others register themselves with TV.add (train.js, venice.js, bunny.js, castle.js).
 const NIGHT = TV.nights = { r4: { id: 'r4', title: 'title', tag: 'tag_r4', note: 'lob_note', bg: 'inn', mark: '四号室', first: 'checkin', line: 'in_1', order: DATA.order, quips: ['hint1', 'hint2'], solo: 1, music: 'theme', amb: 'wind' } };
 const N = () => NIGHT[G.s] || NIGHT.r4;
@@ -50,7 +50,7 @@ const VO = TV.vo = { checkin: 'in_ ci_', room: 'rm_', corridor: 'co_', bath: 'ba
 // the subtitle appears with the first sound of the line, or after a moment if the voice is slow to load
 async function speak(id, alive) {
   const s = SCRIPT[id], txt = s[G.lang]; let shown = false;
-  const show = () => { if (shown || !alive()) return; shown = true; $('p', el.sub).textContent = txt; $('img', el.sub).src = `img/${FACE[s.who]}.webp`; el.sub.className = 'sub ' + s.who; el.sub.dataset.id = id; el.sub.hidden = false; };
+  const show = () => { if (shown || !alive()) return; shown = true; $('p', el.sub).textContent = txt; if (FACE[s.who]) $('img', el.sub).src = `img/${FACE[s.who]}.webp`; el.sub.className = 'sub ' + s.who; el.sub.dataset.id = id; el.sub.hidden = false; };
   let lw = 1500; const late = setInterval(() => { if (!G.pz && (lw -= 100) <= 0) show(); }, 100); await (FAST ? (show(), wait(40)) : Snd.say(G.lang, id, 3000 + txt.length * 62, show)); clearInterval(late);
 }
 let sayN = 0;
@@ -166,11 +166,11 @@ function boot(app, lang) {
   document.addEventListener('keydown', e => { if (e.key === 'p' && net && !EDGE.includes(G.ch)) pause(!G.pz); });
   let s = null; try { s = JSON.parse(Store.get(SAVE) || 'null'); } catch {}
   const jump = Q.get('ch');
-  if (s && s.G && Date.now() - s.at < 36e5 * 24 && !jump) { G = fresh(s.G.lang, s.G.s); theme(); setBg(N().bg); hud(`<div class="lobby"><div class="lt"><p class="ck" aria-hidden="true">${N().mark}</p><h1>${t(N().title)}</h1><div class="cb"><button data-a="cont" class="tagbtn main"><b>${t('cont')}</b><span>${t('sofar')}: ${s.G.stamps.length} / ${N().order.length}</span></button><button data-a="new" class="tagbtn"><b>${t('cont2')}</b></button></div></div></div>`); $('.main', el.hud).focus(); return; }
+  if (s && s.G && Date.now() - s.at < 36e5 * 24 * 60 && !jump) { G = fresh(s.G.lang, s.G.s); theme(); setBg(N().bg); hud(`<div class="lobby"><div class="lt"><p class="ck" aria-hidden="true">${N().mark}</p><h1>${t(N().title)}</h1><div class="cb"><button data-a="cont" class="tagbtn main"><b>${t('cont')}</b><span>${t('sofar')}: ${s.G.stamps.length} / ${N().order.length}</span></button><button data-a="new" class="tagbtn"><b>${t('cont2')}</b></button></div></div></div>`); $('.main', el.hud).focus(); return; }
   menu('new');
 }
 // Test helper: ?ch=bath jumps there once two phones are in.
-TV.jump = (ch, seed) => { G.s = { t: 'train', v: 'venice', b: 'bunny', c: 'castle', w: 'stage', q: 'taco', f: 'film' }[/^[tvbcwqf]_/.test(ch) ? ch[0] : ''] || 'r4'; theme(); G.p[0] = { a: [0, 1, 2, 3, 0], crest: 'crane', ...G.p[0], name: (G.p[0] || {}).name || 'Ania' }; G.p[1] = { a: [1, 2, 3, 0, 1], crest: 'wave', ...G.p[1], name: (G.p[1] || {}).name || 'Tomek' }; G.word = G.word || 'Pierożek'; Object.assign(G, seed || {}); return go(ch); };
+TV.jump = (ch, seed) => { G.s = { t: 'train', v: 'venice', b: 'bunny', c: 'castle', w: 'stage', q: 'taco', f: 'film', n: 'nursery' }[/^[tvbcwqfn]_/.test(ch) ? ch[0] : ''] || 'r4'; theme(); G.p[0] = { a: [0, 1, 2, 3, 0], crest: 'crane', ...G.p[0], name: (G.p[0] || {}).name || 'Ania' }; G.p[1] = { a: [1, 2, 3, 0, 1], crest: 'wave', ...G.p[1], name: (G.p[1] || {}).name || 'Tomek' }; G.word = G.word || 'Pierożek'; Object.assign(G, seed || {}); return go(ch); };
 Object.defineProperty(TV, 'G', { get: () => G }); Object.defineProperty(TV, 'live', { get: () => live });
 
 /* ====================================================================== rooms ====================================================================== */

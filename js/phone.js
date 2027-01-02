@@ -39,7 +39,7 @@ function render() {
 }
 function top(s) {
   if (!v || !v.me.length || v.ch === 'lobby' || v.ch === 'pick') return '<div class="conn" hidden></div>'; const r = v.s !== 'r4' ? '' : v.ch !== 'checkin' || v.st === 'look' ? `<img src="img/${role() === 'L' ? 'lantern' : 'mirror'}.webp" alt="${t('lens_' + role())}">` : '';
-  return `<header class="${role()}">${r}<b>${nm(me())}</b>${solo() ? `<button data-a="swap" class="swap">${t('solo_t', ot())}</button>` : ''}<span></span>${v.h && !v.busy && !v.pz ? `<button data-a="sheet">${t('hint')}</button>` : ''}${P.extras.map(f => f(v)).join('')}${!['end', 't_out', 'v_out', 'b_out', 'c_out', 'w_out', 'q_out', 'f_out'].includes(v.ch) && !v.pz ? `<button data-a="pause">${t('pause')}</button>` : ''}</header><div class="conn" hidden>${t('lost')}</div>`;
+  return `<header class="${role()}">${r}<b>${nm(me())}</b>${solo() ? `<button data-a="swap" class="swap">${t('solo_t', ot())}</button>` : ''}<span></span>${v.h && !v.busy && !v.pz ? `<button data-a="sheet">${t('hint')}</button>` : ''}${P.extras.map(f => f(v)).join('')}${!['end', 't_out', 'v_out', 'b_out', 'c_out', 'w_out', 'q_out', 'f_out', 'n_out'].includes(v.ch) && !v.pz ? `<button data-a="pause">${t('pause')}</button>` : ''}</header><div class="conn" hidden>${t('lost')}</div>`;
 }
 function sheetHtml() { if (!sheet || !v || !v.h) return ''; const h = v.h; return `<div class="sheet"><div><h2>${t('hints')}</h2>${h.list.map(x => `<p>${esc(x)}</p>`).join('')}${h.more ? btn('hint', t('hint_ask'), 'main') + `<small>${t('hint_cost')}</small>` : `<small>${t('hint_none')}</small>${btn('solve', t('solve'))}`}${btn('sheet', t('close'), 'quiet')}</div></div>`; }
 
@@ -68,7 +68,7 @@ const SC = {
   paused: { h: () => big(t('paused'), '', btn('pause', t('resume'), 'main')) },
   lobby: { k: () => v.p.map(x => !!x) + '' + v.me.length, h: () => big(t('lob_ph'), v.p[0] && v.p[1] ? '' : t('lob_need'), v.p[0] && v.p[1] ? btn('go', t('lob_go'), 'main') : v.solo ? btn('solo', t('solo'), 'quiet') : '') },
   pick: { h: () => big(t('all_pick'), '', Object.values(TV.nights).map(n => btn('night', t(n.title), 'main', ` data-v="${n.id}"`)).join('')) },
-  look: { h: () => `<div class="mid look"><p class="ck" aria-hidden="true">${{ train: '●', venice: '½', bunny: '♥', castle: '✶', stage: '★', taco: '1986', film: '◉' }[v.s] || '四'}</p><h1>${t('look')}</h1>${btn('skip', t('skip'), 'quiet')}</div>` },
+  look: { h: () => `<div class="mid look"><p class="ck" aria-hidden="true">${{ train: '●', venice: '½', bunny: '♥', castle: '✶', stage: '★', taco: '1986', film: '◉', nursery: '☾' }[v.s] || '四'}</p><h1>${t('look')}</h1>${btn('skip', t('skip'), 'quiet')}</div>` },
   book: { h: () => `<div class="mid"><p class="ck">${DATA.stampKanji[C().got]}</p><h1>${t('stamp_got', v.ns)}</h1><p>${t('stamp')[C().got]}</p>${btn('next', t('go'), 'main')}</div>` },
   card: {
     cls: 'scroll', k: c => c.done, h: c => {

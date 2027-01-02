@@ -38,6 +38,20 @@ async function amb(name) { if (S.amb) { const a = S.amb; S.amb = null; ramp(a.g,
 // Speaks a line; resolves when it ends (or after ms if there is no sound).
 // a small music-box note, for the glow-worms
 function tone(f, gain) { if (!S.ac) return; const at = S.ac.currentTime; for (const [m, v] of [[1, .5], [2, .2], [4, .07]]) { const o = S.ac.createOscillator(), g = S.ac.createGain(); o.frequency.value = f * m; o.type = 'sine'; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v * (gain || 1), at + .012); g.gain.exponentialRampToValueAtTime(.0005, at + 1.1 / m + .25); o.connect(g); g.connect(S.fx); o.start(at); o.stop(at + 1.6); } }
+// a small woolly cry: [up 0 / down 1 / level 2, seconds, pause] for every sound; null stops it
+let crying = null;
+function cry(l) {
+  if (crying) { const c = crying; crying = null; try { ramp(c.out, 0, .08); setTimeout(() => c.o.forEach(o => { try { o.stop(); } catch {} }), 200); } catch {} } if (!l || !S.ac || S.ac.state !== 'running') return;
+  const out = S.ac.createGain(), o = []; out.gain.value = 1; out.connect(S.fx); let at = S.ac.currentTime + .03;
+  for (const [c, d, gap] of l) {
+    // a soft, hooting "wah": mostly triangle, a little reed, and a filter that opens like a mouth
+    const g = S.ac.createGain(), lp = S.ac.createBiquadFilter(), v = S.ac.createOscillator(), vg = S.ac.createGain(), f0 = c === 0 ? 300 : c === 1 ? 600 : 425, f1 = c === 0 ? 600 : c === 1 ? 300 : 425; v.frequency.value = 6; vg.gain.value = 5; v.connect(vg);
+    lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(600, at); lp.frequency.linearRampToValueAtTime(1700, at + .11); lp.frequency.linearRampToValueAtTime(900, at + d);
+    for (const [type, k] of [['triangle', .75], ['sawtooth', .16]]) { const n = S.ac.createOscillator(), ng = S.ac.createGain(); n.type = type; n.frequency.setValueAtTime(f0, at); n.frequency.linearRampToValueAtTime(f1, at + d * .92); vg.connect(n.frequency); ng.gain.value = k; n.connect(ng); ng.connect(lp); n.start(at); n.stop(at + d + .02); o.push(n); }
+    lp.connect(g); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.62, at + .05); g.gain.setValueAtTime(.62, at + d - .08); g.gain.linearRampToValueAtTime(0, at + d); g.connect(out); v.start(at); v.stop(at + d + .02); o.push(v); at += d + gap;
+  }
+  crying = { out, o };
+}
 const vkey = (l, id) => `audio/vo/${l}/${id}.mp3`, voices = [];
 function voice(l, id) { const k = vkey(l, id); if (!S.buf.has(k)) { voices.push(k); while (voices.length > 14) S.buf.delete(voices.shift()); } return load(k); }
 function say(lang, id, ms, onStart) {
@@ -56,6 +70,6 @@ function say(lang, id, ms, onStart) {
 function stopVo() { const d = S.voDone; S.voDone = null; if (S.vo) log('cut', 'vo', ''); if (d) d(); }
 function pause(on) { if (S.ac) { try { on ? S.ac.suspend() : S.ac.resume(); } catch {} } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.ac && S.ac.state !== 'running' && !S.held) S.ac.resume().catch(() => {}); });
-window.Snd = { start, music, fx, clip, tone, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, // seconds since the current piece of music began, or null when nothing plays
+window.Snd = { start, music, fx, clip, tone, cry, amb, say, stopVo, pause(on) { S.held = on; pause(on); }, voices(l, ids) { if (S.ac) ids.forEach(id => voice(l, id).catch(() => {})); }, preload(list) { if (S.ac) list.forEach(n => load(url.s(n)).catch(() => {})); }, // seconds since the current piece of music began, or null when nothing plays
   get mtime() { return S.ac && S.cur && S.ac.state === 'running' ? S.ac.currentTime - S.at : null; }, get ok() { return !!S.ac && S.ac.state === 'running'; } };
 })();
